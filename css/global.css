@@ -18,6 +18,14 @@ body {
     padding: 16px 32px;                             /* 上下/左右 */
     border-bottom: 1px solid #e5e7e8;             /* 灰線 */
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);    /* 陰影 */
+    flex-wrap: wrap;
+}
+.navbar-links {
+    display: flex;
+    overflow-x: auto;      /* 超出範圍時可以左右滑 */
+    list-style: none;   /* 去掉 li 前面的小圓點 */
+    margin: 0;
+    padding: 0;
 }
 
 .logo {

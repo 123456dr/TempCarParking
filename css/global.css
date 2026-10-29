@@ -76,6 +76,9 @@ body {
     transition: 0.2s;               /* 轉場動畫 */
 }
 .navbar-links a:hover {
-    background-color: #F3F4F6;    /* hover 鼠標互動顯示灰底 */
-    color: #111827;               /* 文字變深色 */
+    background-color: #0B1021;    /* hover 鼠標互動顯示灰底 */
+    color: #ffffff;               /* 文字變深色 */
+}
+.navbar-links a:hover i{
+    color: #4f9bff;
 }

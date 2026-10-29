@@ -23,15 +23,24 @@ body {
 .navbar-links {
     display: flex;
     overflow-x: auto;      /* 超出範圍時可以左右滑 */
-    list-style: none;   /* 去掉 li 前面的小圓點 */
+    list-style: none;      /* 去掉 li 前面的小圓點 */
     margin: 0;
     padding: 0;
+}
+.navbar-links a {
+    display: flex;
+    align-items: center;
+    gap: 6px;                 /* 圖示和文字的距離 */
+    padding: 8px 12px;        /* 按鈕內距縮小 */
+    white-space: nowrap;      /* ② 文字不准斷行 */
+    text-decoration: none;
 }
 
 .logo {
     display: flex;
     align-items: center;
     gap: 12px;                                      /* 文字和圖之間 */
+    flex-shrink: 0;
 }
 .logo-icon {
     width: 40px;

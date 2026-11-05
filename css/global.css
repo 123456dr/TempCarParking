@@ -70,3 +70,56 @@ body {
     background-color: #F3F4F6;    /* hover 鼠標互動顯示灰底 */
     color: #111827;               /* 文字變深色 */
 }
+
+/* 共用頁面標題 */
+.page-title {
+    width: 90%;
+    max-width: 480px;
+    margin: 20px auto;
+    padding: 12px 20px;
+
+    background-color: #f5f5f5;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* 共用按鈕基本樣式 */
+.btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+/* 返回按鈕 */
+.btn-secondary {
+    background-color: #e5e7eb;
+    color: #333333;
+}
+
+.btn-secondary:hover {
+    background-color: #d1d5db;
+}
+
+/* 下一步按鈕 */
+.btn-primary {
+    background-color: #2563eb;
+    color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: #1d4ed8;
+}
+
+/* 按鈕停用狀態 */
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

@@ -133,3 +133,210 @@
 .btn-next:hover {
     background-color: #2563eb;
 }
+
+.step {                                     /* 未切換到時隱藏 */
+    display: none;
+}
+.step.active {
+    display: block;
+}
+
+
+/* ================================================================
+   以下為新增：步驟 2 ～ 4
+   ================================================================ */
+
+/* 每一步最上面的灰色標題 */
+.step-title {
+    background-color: #eceef1;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 500;
+    padding: 14px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    margin: 0 0 20px;
+}
+
+.step-hint {
+    margin: 0 0 8px;
+    font-weight: 500;
+}
+
+/* 新的輸入框類型，沿用上面的輸入框樣式 */
+.form-group input[type="tel"],
+.form-group input[type="time"],
+#remark {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 16px;
+    font-family: inherit;
+}
+
+#remark {
+    resize: vertical;                       /* 只能上下拉大，不會撐破版面 */
+}
+
+#remark:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* ===== 按鈕 ===== */
+.btn-back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #6b7280;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    margin-right: auto;                     /* 自己靠左，把 NEXT 推到右邊 */
+}
+
+.btn-back:hover {
+    background-color: #4b5563;
+}
+
+.btn-add {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    background-color: #3b82f6;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-add:hover {
+    background-color: #2563eb;
+}
+
+.btn-remove,                                /* 圖示按鈕：不設 display，hidden 屬性才有效 */
+.btn-edit,
+.btn-delete {
+    background: none;
+    border: none;
+    padding: 4px;
+    font-size: 20px;
+    line-height: 1;
+    color: #111827;
+    cursor: pointer;
+}
+
+.btn-remove:hover,
+.btn-delete:hover {
+    color: #dc2626;
+}
+
+.btn-edit:hover {
+    color: #3b82f6;
+}
+
+/* ===== 步驟 2：車輛卡片 ===== */
+.vehicle-card,
+.confirm-vehicle,
+#confirm-info {
+    margin-bottom: 16px;
+}
+
+.vehicle-title {
+    margin: 0;
+    font-size: 18px;
+}
+
+.card-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vehicle-card:not(:first-child) .badge {    /* 只有第一張卡片顯示「約 1 分鐘」 */
+    display: none;
+}
+
+.date-row input[type="time"] { flex: 1; }
+.vehicle-date {
+    flex: 1.3;
+    background-color: #f9fafb;
+}
+
+#vehicle-error {
+    margin-top: 8px;
+}
+
+/* ===== 步驟 3：停車規範 ===== */
+.rules-viewer {
+    width: 100%;
+    height: 60vh;                           /* 螢幕高度的 60% */
+    border: none;
+    border-radius: 12px;
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.pdf-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 14px;
+    color: #3b82f6;
+}
+
+.agree {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.agree input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: #0B1021;
+}
+
+/* ===== 步驟 4：資料確認 ===== */
+.confirm-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.confirm-row:last-child {
+    margin-bottom: 0;
+}
+
+.confirm-label {
+    color: #374151;
+    white-space: nowrap;                    /* 「申請人：」不要斷行 */
+}
+
+.confirm-value {
+    font-weight: 700;
+    word-break: break-all;                  /* Email 太長時可以換行 */
+}
+
+.card-label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 8px;
+}

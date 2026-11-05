@@ -1,5 +1,43 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
+<style>
+    .pdf-container {
+        width: 70%;
+        height: 1000px;
+        margin: 0 auto;  /* 水平置中 */
+        overflow: hidden;
+        border-radius: 12px;
+        background-color: white;
+    }
+
+    .pdf-container iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+    
+    .rules-buttons {
+        display: flex;
+        justify-content: space-between;
+        width: 90%;
+        max-width: 600px;
+        margin: 24px auto;
+        gap: 16px;
+    }
+    .rules-container p {
+    text-align: center;
+    }
+    .rules-agreement {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    }
+
+</style>
+
 <head>
     <meta charset="UTF-8">                                                   <!-- 編碼方法 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">   <!-- RWD 響應式 & 預設縮放比例 1-->
@@ -15,7 +53,35 @@
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
 
     <main>
-        <h2>rulesPage</h2>
+        <section class="rules-container">
+        <h2>停車場管理及收費要點</h2>
+        <p>登記前請確認以下事項</p>
+        
+        <!-- PDF 停車規則預覽區 -->
+        <div class="pdf-container">
+            <iframe
+                src="../assets/pdf/parking-rules.pdf#toolbar=0"
+                title="停車場管理及收費要點">
+            </iframe>
+        </div>
+        
+        <label class="rules-agreement">
+            <input type="checkbox" id="agreeRules">
+            <span>我已閱讀並了解以上停車規範</span>
+        </label>
+            
+        <!-- 頁面操作按鈕 -->
+        <div class="rules-buttons">
+            <button type="button" id="backBtn">
+                ← 返回
+            </button>
+
+            <button type="button" id="continueBtn" disabled>
+                同意並繼續 →
+            </button>
+        </div>
+
+        </section>
     </main>
 
 
@@ -23,4 +89,14 @@
     <script src="../js/main.js"></script>
     <!-- <script src="js/main.js"></script> -->
 </body>
+<script>
+    // 取得勾選框與繼續按鈕
+    const agreeRules = document.getElementById("agreeRules");
+    const continueBtn = document.getElementById("continueBtn");
+
+    // 監聽勾選框的狀態變化
+    agreeRules.addEventListener("change", function () {
+        continueBtn.disabled = !agreeRules.checked;
+    });
+</script>
 </html>

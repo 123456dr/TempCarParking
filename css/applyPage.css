@@ -1,0 +1,135 @@
+.apply-page{
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px;
+}
+
+.notice{
+    background-color: #fdf8e1;
+    border-radius: 10px;
+    padding: 10px 16px;
+    text-align: center;
+    margin: 0 0 20px;
+}
+
+.card {
+    background-color: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);  /* x y 模糊 顏色 */
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;                      /* 靠上對齊 */
+    margin-bottom: 16px;
+}
+
+.card-header h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.card-subtitle {
+    margin: 4px 0 0;
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.badge {                                           /* 約 1 分鐘標示 */
+    background-color: #eef2ff;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+    border: none;
+    padding: 0;
+}
+
+.form-group > label,                               /* 只管最直接的那個 label 標籤 */
+.form-group legend {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.form-group input[type="text"],
+.form-group input[type="email"],
+.form-group input[type="date"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 16px;
+    font-family: inherit;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.date-row {
+    display: flex;
+    gap: 8px;
+}
+
+.date-row input[type="date"] { flex: 2; }
+#weekday {
+    flex: 1;
+    background-color: #f9fafb;
+}
+
+.radio-row {
+    display: flex;
+    gap: 24px;
+}
+
+.radio-row label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.radio-row input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #0B1021;
+}
+
+.error-msg {
+    color: #dc2626;
+    font-size: 14px;
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+.btn-next {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background-color: #3b82f6;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-next:hover {
+    background-color: #2563eb;
+}

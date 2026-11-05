@@ -9,18 +9,72 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>   <!-- 外部套件: 圖示庫 -->
     
     <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/applyPage.css">
     <!-- <link rel="stylesheet" href="/css/"> -->
 </head>
 <body>
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
 
-    <main>
-        <h2>applyPage</h2>
+    <main class="apply-page">
+        <p class="notice">申請期限為活動 2 日前提出（扣除例假日）</p>
+
+        <form id="apply-form">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2>登記資料</h2>
+                        <p class="card-subtitle">請確認資料正確</p>
+                    </div>
+                    <span class="badge">約 1 分鐘</span>                 <!-- 行內元素 class取名css用 -->
+                </div>
+
+                <div class="form-group">
+                    <label for="applicant">申請人</label>
+                    <input type="text" id="applicant" name="applicant" placeholder="請輸入姓名" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="unit">申請單位</label>
+                    <input type="text" id="unit" name="unit" placeholder="請輸入單位名稱" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="event-date">活動日期</label>
+                    <div class="date-row">
+                        <input type="date" id="event-date" name="eventDate" required>
+                        <input type="text" id="weekday" placeholder="星期()" readonly>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">申請人 Email</label>
+                    <input type="email" id="email" name="email" placeholder="xxx@xx.xx" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="event-name">活動名稱</label>
+                    <input type="text" id="event-name" name="eventName" placeholder="請輸入活動名稱" required>
+                </div>
+
+                <fieldset class="form-group">
+                    <legend>停車校區（擇一）</legend>
+                    <div class="radio-row">
+                        <label><input type="radio" name="campus" value="博愛校區" required> 博愛校區</label>
+                        <label><input type="radio" name="campus" value="天母校區"> 天母校區</label>
+                    </div>
+                </fieldset>
+
+                <p class="error-msg" id="error-msg"></p>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn-next">NEXT <i class="ph ph-arrow-right"></i></button>
+            </div>
+        </form>
     </main>
 
 
 
     <script src="../js/main.js"></script>
-    <!-- <script src="js/main.js"></script> -->
+    <script src="../js/applyPage.js"></script>
 </body>
 </html>

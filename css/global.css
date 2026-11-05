@@ -86,3 +86,40 @@ body {
     font-size: 20px;
     font-weight: 700;
 }
+
+/* 共用按鈕基本樣式 */
+.btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+/* 返回按鈕 */
+.btn-secondary {
+    background-color: #e5e7eb;
+    color: #333333;
+}
+
+.btn-secondary:hover {
+    background-color: #d1d5db;
+}
+
+/* 下一步按鈕 */
+.btn-primary {
+    background-color: #2563eb;
+    color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: #1d4ed8;
+}
+
+/* 按鈕停用狀態 */
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

@@ -1,3 +1,25 @@
+/* 淺色 */
+:root {
+    --bg: #F3F4F6;
+    --surface: #ffffff;       /* navbar 背景 */
+    --text: #1F2937;
+    --text-muted: #6B7280;
+    --border: #e5e7e8;
+    --brand: #0B1021;
+    --brand-text: #ffffff;
+}
+/* 深色 */
+[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --text: #e5e7eb;
+    --text-muted: #9ca3af;
+    --border: #334155;
+    --brand: #f9fafb;         /* Logo 改白底 */
+    --brand-text: #0B1021;    /* 字改深色 */
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -6,17 +28,18 @@
 
 body {
     font-family: 'Noto Sans TC', sans-serif;        /* 字型 */
-    background-color: #F3F4F6;
-    color: #1F2937;
+    background-color: var(--bg);
+    color: var(--text);
+    /*transition: background-color 0.3s, color 0.3s;  /* 變色 */
 }
 
 .navbar {
     display: flex;                                  /* 橫向並排 */
     justify-content: space-between;                 /* 兩端 */
     align-items: center;                            /* 垂直置中 */
-    background-color: white;    
+    background-color: var(--surface);    
     padding: 16px 32px;                             /* 上下/左右 */
-    border-bottom: 1px solid #e5e7e8;             /* 灰線 */
+    border-bottom: 1px solid var(--border);             /* 灰線 */
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);    /* 陰影 */
     flex-wrap: wrap;
 }
@@ -45,8 +68,8 @@ body {
 .logo-icon {
     width: 40px;
     height: 40px;
-    background: #0B1021;
-    color: white;
+    background: var(--brand);
+    color: var(--brand-text);
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -57,10 +80,11 @@ body {
 .logo-text h1 {
     font-size: 16px;
     margin-bottom: 2px;
+    color: var(--texth1);
 }
 .logo-text p {
     font-size: 12px;
-    color: #6B7280;
+    color: var(--text-muted);
 }
 
 .navbar-links a{
@@ -68,7 +92,7 @@ body {
     align-items: center;
     gap: 8px;
     text-decoration: none;
-    color: #6B7280;
+    color: var(--text-muted);
     font-weight: 500;
     font-size: 15px;
     padding: 8px 16px;              /* 增大點擊範圍 */
@@ -76,9 +100,32 @@ body {
     transition: 0.2s;               /* 轉場動畫 */
 }
 .navbar-links a:hover {
-    background-color: #0B1021;    /* hover 鼠標互動顯示灰底 */
-    color: #ffffff;               /* 文字變深色 */
+    background-color: var(--brand);    /* hover 鼠標互動顯示灰底 */
+    color: var(--brand-text);               /* 文字變深色 */
 }
-.navbar-links a:hover i{
+.navbar-links a:hover i{            /* 鼠標 focus 時改 icon 顏色 */
     color: #4f9bff;
+}
+
+.theme-toggle{
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    line-height: 1;
+}
+
+.theme-toggle:hover{
+    background-color: var(--border);
+}
+
+@media (max-width: 768px){
+    .navbar-links{
+        order: 3;
+        width: 100%;
+        margin-top: 12px;
+    }
 }

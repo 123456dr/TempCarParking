@@ -167,15 +167,32 @@ formStep2.addEventListener("submit", (event) => {
 addVehicle();                                                      // 一開始先放一台
 
 
-// ===== 步驟 3：停車規範 =====
-const formStep3 = document.getElementById("form-step3");
 
+ // ===== 步驟 3：停車規範 =====
+const formStep3 = document.getElementById("form-step3");
+const agreeRules = document.getElementById("agreeRules");
+const continueBtn = document.getElementById("continueBtn");
+
+// 勾選框控制 NEXT 按鈕
+agreeRules.addEventListener("change", () => {
+    continueBtn.disabled = !agreeRules.checked;
+});
+
+// 提交表單，進入 Step 4
 formStep3.addEventListener("submit", (event) => {
-    event.preventDefault();                                        // 擋住預設的重新整理
+    event.preventDefault();
+
+    // 未勾選：跳出提醒，不進入下一步
+    if (!agreeRules.checked) {
+        alert("請先勾選「我已閱讀並了解以上停車規範」！");
+        return;
+    }
+
     applyData.agreed = true;
-    renderConfirm();                                               // 進第 4 步前先把資料畫好
+    renderConfirm();
     showStep(4);
 });
+
 
 
 // ===== 步驟 4：資料確認 =====

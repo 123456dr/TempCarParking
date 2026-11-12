@@ -85,10 +85,6 @@ form.addEventListener("submit", (event) => {
 });
 
 
-// ================================================================
-// 以下為新增：步驟 2 ～ 4
-// ================================================================
-
 // 日期格式 2026-11-20 → 2026/11/20
 function formatDate(value) {
     return value ? value.replaceAll("-", "/") : "";
@@ -175,7 +171,7 @@ addVehicle();                                                      // 一開始�
 const formStep3 = document.getElementById("form-step3");
 
 formStep3.addEventListener("submit", (event) => {
-    event.preventDefault();                                        // 沒勾 checkbox 的話，required 會先擋下來
+    event.preventDefault();                                        // 擋住預設的重新整理
     applyData.agreed = true;
     renderConfirm();                                               // 進第 4 步前先把資料畫好
     showStep(4);
@@ -186,90 +182,99 @@ formStep3.addEventListener("submit", (event) => {
 const formStep4 = document.getElementById("form-step4");
 const confirmInfo = document.getElementById("confirm-info");
 const confirmVehicles = document.getElementById("confirm-vehicles");
+const confirmVehicleTemplate = document.getElementById("confirm-vehicle-template");
 
-const INFO_FIELDS = [                                              // 要顯示哪些欄位、標籤叫什麼
-    { key: "applicant", label: "申請人" },
-    { key: "unit",      label: "申請單位" },
-    { key: "eventDate", label: "活動日期" },
-    { key: "email",     label: "申請人 Email" },
-    { key: "eventName", label: "活動名稱" },
-    { key: "campus",    label: "停車校區" },
-];
+// ===== 簽名板 =====
+const signPad = document.getElementById("sign-pad");
+const signCtx = signPad.getContext("2d");                          // 取得畫筆
+const signWrap = document.getElementById("sign-wrap");
+const signError = document.getElementById("sign-error");
+let isDrawing = false;                                             // 筆有沒有放在紙上
+let hasSigned = false;                                             // 有沒有簽過名
 
-// 產生一行「標籤：內容 ✏️」
-function createRow(label, value, editStep) {
-    const row = document.createElement("div");
-    row.className = "confirm-row";
+// 設定畫布大小與筆的樣式（也用來清除）
+function setupSignPad() {
+    const ratio = window.devicePixelRatio || 1;                    // 手機螢幕的像素密度
+    const rect = signPad.getBoundingClientRect();
+    signPad.width = rect.width * ratio;                            // 實際像素 = 顯示大小 × 密度
+    signPad.height = rect.height * ratio;
+    signCtx.scale(ratio, ratio);
 
-    const labelEl = document.createElement("span");
-    labelEl.className = "confirm-label";
-    labelEl.textContent = label + "：";
+    signCtx.lineWidth = 2.5;
+    signCtx.lineCap = "round";                                     // 線頭圓的
+    signCtx.lineJoin = "round";                                    // 轉角圓的
+    signCtx.strokeStyle = "#111827";
 
-    const valueEl = document.createElement("span");
-    valueEl.className = "confirm-value";
-    valueEl.textContent = value;                                   // 使用者輸入的內容一律用 textContent（防 XSS）
-
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.className = "btn-edit";
-    editBtn.dataset.edit = editStep;                               // 按下後回到第幾步修改
-    editBtn.setAttribute("aria-label", "修改" + label);
-    editBtn.innerHTML = '<i class="ph ph-note-pencil"></i>';       // 自己寫死的字串才用 innerHTML
-
-    row.append(labelEl, valueEl, editBtn);
-    return row;
+    hasSigned = false;
+    signWrap.classList.remove("signed");                           // placeholder 重新顯示
 }
 
-// 產生一張車輛確認卡片
-function createVehicleCard(vehicle, index) {
-    const card = document.createElement("div");
-    card.className = "card confirm-vehicle";
+// 算出手指在畫布上的位置
+function getPos(event) {
+    const rect = signPad.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
 
-    const header = document.createElement("div");
-    header.className = "card-header";
+signPad.addEventListener("pointerdown", (event) => {               // 筆放下
+    isDrawing = true;
+    signPad.setPointerCapture(event.pointerId);                    // 手指滑出畫布也繼續追蹤
+    const { x, y } = getPos(event);
+    signCtx.beginPath();
+    signCtx.moveTo(x, y);
+});
 
-    const title = document.createElement("h3");
-    title.className = "vehicle-title";
-    title.textContent = "車輛 " + (index + 1);
+signPad.addEventListener("pointermove", (event) => {               // 筆移動
+    if (!isDrawing) return;
+    const { x, y } = getPos(event);
+    signCtx.lineTo(x, y);
+    signCtx.stroke();
+    hasSigned = true;
+    signWrap.classList.add("signed");                              // 藏起 placeholder
+});
 
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "btn-delete";
-    deleteBtn.dataset.index = index;                               // 記住是第幾台
-    deleteBtn.hidden = applyData.vehicles.length === 1;            // 只剩一台時不能刪
-    deleteBtn.setAttribute("aria-label", "刪除車輛 " + (index + 1));
-    deleteBtn.innerHTML = '<i class="ph ph-trash"></i>';
+["pointerup", "pointercancel"].forEach(type => {                   // 筆拿起
+    signPad.addEventListener(type, () => { isDrawing = false; });
+});
 
-    header.append(title, deleteBtn);
+document.getElementById("sign-clear").addEventListener("click", setupSignPad);
 
-    card.append(
-        header,
-        createRow("車牌號碼", vehicle.plate, 2),
-        createRow("車主姓名", vehicle.owner, 2),
-        createRow("聯絡電話", vehicle.phone, 2),
-        createRow("進入時間", formatDate(applyData.eventDate) + " " + vehicle.entryTime, 2),
-    );
-    return card;
+// 把資料填進所有 data-key 的位置
+function fillKeys(container, data) {
+    container.querySelectorAll("[data-key]").forEach(el => {
+        el.textContent = data[el.dataset.key];                     // 一樣用 textContent 防 XSS
+    });
 }
 
 // 把 applyData 畫到畫面上
 function renderConfirm() {
-    confirmInfo.replaceChildren();                                 // 先清空舊的
-    INFO_FIELDS.forEach(field => {
-        let value = applyData[field.key];
-        if (field.key === "eventDate") {
-            value = formatDate(value) + "（" + weekdayInput.value + "）";
-        }
-        confirmInfo.appendChild(createRow(field.label, value, 1));
+    // ① 申請人資料：HTML 已經寫好，只需要填入
+    fillKeys(confirmInfo, {
+        ...applyData,                                              // 複製全部資料
+        eventDate: formatDate(applyData.eventDate) + "（" + weekdayInput.value + "）",   // 只有日期改成顯示用的格式
     });
 
-    confirmVehicles.replaceChildren();
+    // ② 車輛：數量不固定，用模具複製
+    confirmVehicles.replaceChildren();                             // 先清空舊的
     applyData.vehicles.forEach((vehicle, i) => {
-        confirmVehicles.appendChild(createVehicleCard(vehicle, i));
+        const card = confirmVehicleTemplate.content.cloneNode(true).querySelector(".confirm-vehicle");
+
+        card.querySelector(".vehicle-title").textContent = "車輛 " + (i + 1);
+
+        const deleteBtn = card.querySelector(".btn-delete");
+        deleteBtn.dataset.index = i;                               // 記住是第幾台
+        deleteBtn.hidden = applyData.vehicles.length === 1;        // 只剩一台時不能刪
+
+        fillKeys(card, {
+            ...vehicle,
+            entryTime: formatDate(applyData.eventDate) + " " + vehicle.entryTime,
+        });
+
+        confirmVehicles.appendChild(card);
     });
 }
 
-// 修改鈕、刪除鈕都是 JS 產生的 → 一樣用事件委派
+
+// 修改鈕、刪除鈕
 document.getElementById("step-4").addEventListener("click", (event) => {
     const editBtn = event.target.closest(".btn-edit");
     if (editBtn) {
@@ -282,7 +287,7 @@ document.getElementById("step-4").addEventListener("click", (event) => {
         const index = Number(deleteBtn.dataset.index);
         if (!confirm("確定要刪除車輛 " + (index + 1) + " 嗎？")) return;
 
-        vehicleList.querySelectorAll(".vehicle-card")[index].remove();   // 步驟 2 的卡片也一起刪，兩邊才一致
+        vehicleList.querySelectorAll(".vehicle-card")[index].remove();   // 一併刪除步驟 2 的卡片
         updateVehicleCards();
         applyData.vehicles = collectVehicles();
         renderConfirm();
@@ -291,10 +296,18 @@ document.getElementById("step-4").addEventListener("click", (event) => {
 
 formStep4.addEventListener("submit", (event) => {
     event.preventDefault();
+    signError.textContent = "";
+
+    if (!DEBUG_MODE && !hasSigned) {                               // 沒簽名不能送出
+        signError.textContent = "請在簽名欄簽名。";
+        return;
+    }
+
     applyData.remark = document.getElementById("remark").value.trim();
+    applyData.signature = signPad.toDataURL("image/png");          // 把簽名轉成圖片文字
     applyData.submittedAt = new Date().toISOString();
 
     console.log("最終申請資料：", applyData);
     // TODO：之後接後端，改成 fetch POST 把 applyData 送出去
-    alert("申請已送出！");
+    showStep(5);                                                   // ← 原本的 alert 換成跳到完成頁
 });

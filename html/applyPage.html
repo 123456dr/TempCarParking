@@ -91,8 +91,8 @@
         <section class="step" id="step-3">
             <form id="form-step3">
                 <div class="form-actions">
-                    <button type="button" class="btn-back" data-go="2">...BACK</button>
-                    <button type="submit" class="btn-next">NEXT ...</button>
+                    <button type="button" class="btn-back" data-go="2"><i class="ph ph-arrow-left"></i> BACK</button>
+                    <button type="submit" class="btn-next">NEXT <i class="ph ph-arrow-right"></i></button>
                 </div>
             </form>
         </section>
@@ -100,19 +100,98 @@
         <section class="step" id="step-4">
             <h2 class="step-title">資料確認</h2>
             <form id="form-step4">
-                <div class="card" id="confirm-info"></div>                          <!-- 申請人資料由 JS 帶入 -->
-                <div id="confirm-vehicles"></div>                                   <!-- 車輛資料由 JS 帶入 -->
+                <div class="card" id="confirm-info">
+                    <div class="confirm-row">
+                        <span class="confirm-label">申請人：</span>
+                        <span class="confirm-value" data-key="applicant"></span>
+                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改申請人"><i class="ph ph-note-pencil"></i></button>
+                    </div>
+                    <div class="confirm-row">
+                        <span class="confirm-label">申請單位：</span>
+                        <span class="confirm-value" data-key="unit"></span>
+                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改申請單位"><i class="ph ph-note-pencil"></i></button>
+                    </div>
+                    <div class="confirm-row">
+                        <span class="confirm-label">活動日期：</span>
+                        <span class="confirm-value" data-key="eventDate"></span>
+                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改活動日期"><i class="ph ph-note-pencil"></i></button>
+                    </div>
+                    <div class="confirm-row">
+                        <span class="confirm-label">申請人 Email：</span>
+                        <span class="confirm-value" data-key="email"></span>
+                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改 Email"><i class="ph ph-note-pencil"></i></button>
+                    </div>
+                    <div class="confirm-row">
+                        <span class="confirm-label">活動名稱：</span>
+                        <span class="confirm-value" data-key="eventName"></span>
+                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改活動名稱"><i class="ph ph-note-pencil"></i></button>
+                    </div>
+                    <div class="confirm-row">
+                        <span class="confirm-label">停車校區：</span>
+                        <span class="confirm-value" data-key="campus"></span>
+                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改停車校區"><i class="ph ph-note-pencil"></i></button>
+                    </div>
+                </div>
+                
+                <template id="confirm-vehicle-template">
+                    <div class="card confirm-vehicle">
+                        <div class="card-header">
+                            <h3 class="vehicle-title"></h3>
+                            <button type="button" class="btn-delete" aria-label="刪除車輛"><i class="ph ph-trash"></i></button>
+                        </div>
+                        <div class="confirm-row">
+                            <span class="confirm-label">車牌號碼：</span>
+                            <span class="confirm-value" data-key="plate"></span>
+                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改車牌號碼"><i class="ph ph-note-pencil"></i></button>
+                        </div>
+                        <div class="confirm-row">
+                            <span class="confirm-label">車主姓名：</span>
+                            <span class="confirm-value" data-key="owner"></span>
+                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改車主姓名"><i class="ph ph-note-pencil"></i></button>
+                        </div>
+                        <div class="confirm-row">
+                            <span class="confirm-label">聯絡電話：</span>
+                            <span class="confirm-value" data-key="phone"></span>
+                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改聯絡電話"><i class="ph ph-note-pencil"></i></button>
+                        </div>
+                        <div class="confirm-row">
+                            <span class="confirm-label">進入時間：</span>
+                            <span class="confirm-value" data-key="entryTime"></span>
+                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改進入時間"><i class="ph ph-note-pencil"></i></button>
+                        </div>
+                    </div>
+                </template>
+                <div id="confirm-vehicles"></div>
 
                 <div class="card">
                     <label for="remark" class="card-label">備註說明</label>
                     <textarea id="remark" name="remark" rows="3" placeholder="若有其他特殊需求請填寫於此..."></textarea>
                 </div>
 
+                <div class="card sign-card">
+                    <div class="sign-header">
+                        <span class="card-label">申請人簽名</span>
+                        <button type="button" class="btn-clear" id="sign-clear"><i class="ph ph-eraser"></i> 清除</button>
+                    </div>
+                    <div class="sign-wrap" id="sign-wrap">
+                        <canvas id="sign-pad" aria-label="簽名區"></canvas>
+                        <span class="sign-placeholder">sign here...</span>
+                    </div>
+                    <p class="error-msg" id="sign-error"></p>
+                </div>
+
                 <div class="form-actions">
-                    <button type="button" class="btn-back" data-go="3"><i class="ph ph-arrow-left"></i> 返回</button>
-                    <button type="submit" class="btn-next">送出申請 <i class="ph ph-paper-plane-tilt"></i></button>
+                    <button type="button" class="btn-outline" data-go="3">返回修改</button>
+                    <button type="submit" class="btn-submit">確認送出</button>
                 </div>
             </form>
+        </section>
+
+        <section class="step" id="step-5">
+            <div class="success">
+                <div class="success-icon"><i class="ph-bold ph-check"></i></div>
+                <p class="success-text">資料完成已送出</p>
+            </div>
         </section>
     </main>
 

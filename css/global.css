@@ -7,6 +7,8 @@
     --border: #e5e7e8;
     --brand: #0B1021;
     --brand-text: #ffffff;
+    --notice-bg: #fdf8e1;
+    --notice-text: #78350f;
 }
 /* 深色 */
 [data-theme="dark"] {
@@ -18,6 +20,8 @@
     --border: #334155;
     --brand: #f9fafb;         /* Logo 改白底 */
     --brand-text: #0B1021;    /* 字改深色 */
+    --notice-bg: #3b3415;
+    --notice-text: #fde68a;
 }
 
 * {

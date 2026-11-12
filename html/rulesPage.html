@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
+
+
+
 <head>
     <meta charset="UTF-8">                                                   <!-- 編碼方法 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">   <!-- RWD 響應式 & 預設縮放比例 1-->
@@ -10,17 +13,59 @@
     
     <link rel="stylesheet" href="../css/global.css">
     <!-- <link rel="stylesheet" href="/css/"> -->
+    <style>
+    .pdf-container {
+        width: 90%;
+        max-width: 480px;
+        height: 1000px;
+        margin: 0 auto 80px;
+        overflow: hidden;
+        border-radius: 12px;
+        background-color: white;
+    }
+
+    .pdf-container iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+    
+
+    .rules-container p {
+    text-align: center;
+    }
+    
+    
+    /* 手機版 PDF 預覽 */
+    @media (max-width: 768px) {
+        .pdf-container {
+            width: 95%;
+            height: 70vh;
+        }
+    }
+
+</style>
 </head>
 <body>
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
 
     <main>
-        <h2>rulesPage</h2>
+        <section class="rules-container">
+        <h2 class="page-title">停車場管理及收費要點</h2>
+        
+        
+        <!-- PDF 停車規則預覽區 -->
+        <div class="pdf-container">
+            <iframe
+                src="../assets/pdf/parking-rules.pdf#toolbar=0&view=FitH"
+                title="停車場管理及收費要點">
+            </iframe>
+        </div>      
+
+        </section>
     </main>
-
-
-
     <script src="../js/main.js"></script>
     <!-- <script src="js/main.js"></script> -->
 </body>
+
 </html>

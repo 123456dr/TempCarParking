@@ -87,15 +87,41 @@
             </form>
         </section>
 
-        <!-- @@@@這裡停車規範 -->
+        
+        <!-- Step 3：停車規章確認 -->
         <section class="step" id="step-3">
+
+            <h2 class="step-title">停車場管理及收費要點</h2>
+
             <form id="form-step3">
+
+                <!-- PDF 規章預覽 -->
+                <iframe
+                    class="rules-viewer"
+                    src="../assets/pdf/parking-rules.pdf#toolbar=0&view=FitH"
+                    title="停車場管理及收費要點">
+                </iframe>
+
+                <!-- 閱讀同意 -->
+                <label class="agree">
+                    <input type="checkbox" id="agreeRules" required>
+                    <span>我已閱讀並了解以上停車規範</span>
+                </label>
+
+                <!-- 返回與繼續 -->
                 <div class="form-actions">
-                    <button type="button" class="btn-back" data-go="2"><i class="ph ph-arrow-left"></i> BACK</button>
-                    <button type="submit" class="btn-next">NEXT <i class="ph ph-arrow-right"></i></button>
+                    <button type="button" class="btn-back" data-go="2">
+                        <i class="ph ph-arrow-left"></i> BACK
+                    </button>
+
+                    <button type="submit" class="btn-next" id="continueBtn">
+                        NEXT <i class="ph ph-arrow-right"></i>
+                    </button>
                 </div>
+
             </form>
         </section>
+
 
         <section class="step" id="step-4">
             <h2 class="step-title">資料確認</h2>

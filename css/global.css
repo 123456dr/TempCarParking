@@ -84,7 +84,6 @@ body {
 .logo-text h1 {
     font-size: 16px;
     margin-bottom: 2px;
-    color: var(--texth1);
 }
 .logo-text p {
     font-size: 12px;

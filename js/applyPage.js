@@ -85,11 +85,6 @@ form.addEventListener("submit", (event) => {
 });
 
 
-// 日期格式 2026-11-20 → 2026/11/20
-function formatDate(value) {
-    return value ? value.replaceAll("-", "/") : "";
-}
-
 
 // ===== 步驟 2：貴賓車輛 =====
 const formStep2 = document.getElementById("form-step2");
@@ -255,12 +250,6 @@ signPad.addEventListener("pointermove", (event) => {               // 筆移動
 
 document.getElementById("sign-clear").addEventListener("click", setupSignPad);
 
-// 把資料填進所有 data-key 的位置
-function fillKeys(container, data) {
-    container.querySelectorAll("[data-key]").forEach(el => {
-        el.textContent = data[el.dataset.key];                     // 一樣用 textContent 防 XSS
-    });
-}
 
 // 把 applyData 畫到畫面上
 function renderConfirm() {

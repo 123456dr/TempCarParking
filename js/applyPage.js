@@ -267,6 +267,7 @@ function renderConfirm() {
         card.querySelector(".vehicle-title").textContent = "車輛 " + (i + 1);
 
         const deleteBtn = card.querySelector(".btn-delete");
+        card.dataset.index = i;                                    // 原地修改要知道是第幾台
         deleteBtn.dataset.index = i;                               // 記住是第幾台
         deleteBtn.hidden = applyData.vehicles.length === 1;        // 只剩一台時不能刪
 
@@ -278,13 +279,98 @@ function renderConfirm() {
         confirmVehicles.appendChild(card);
     });
 }
+// ===== 確認頁：原地修改 =====
 
+// 確認頁的 key → 第 2 步車輛卡片的輸入框
+const VEHICLE_FIELD = {
+    plate: ".vehicle-plate",
+    owner: ".vehicle-owner",
+    phone: ".vehicle-phone",
+    entryTime: ".vehicle-time",
+};
+
+// 找出這一行對應到第 1、2 步的哪個輸入框
+function getSource(row) {
+    const key = row.querySelector("[data-key]").dataset.key;
+    const card = row.closest(".confirm-vehicle");
+    if (!card) return form.elements[key];                          // 申請人資料 → 第 1 步
+    const vehicleCard = vehicleList.querySelectorAll(".vehicle-card")[card.dataset.index];
+    return vehicleCard.querySelector(VEHICLE_FIELD[key]);          // 車輛資料 → 第 2 步
+}
+
+// 活動日期是否在 2 個工作天之後
+function isDateAllowed(value) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return countWorkdays(today, new Date(value + "T00:00")) >= 2;
+}
+
+// 開始修改：文字 → 輸入框
+function startEdit(row) {
+    const valueEl = row.querySelector("[data-key]");
+    const source = getSource(row);
+    let input;
+
+    if (valueEl.dataset.key === "campus") {                        // 校區原本是 radio → 改用下拉選單
+        input = document.createElement("select");
+        ["博愛校區", "天母校區"].forEach(name => input.add(new Option(name, name)));
+    } else {
+        input = document.createElement("input");
+        input.type = source.type;                                  // 沿用原本輸入框的類型
+        if (source.pattern) input.pattern = source.pattern;        // 沿用原本的格式規則
+    }
+    input.className = "inline-input";
+    input.required = true;
+    input.value = source.value;
+
+    valueEl.hidden = true;
+    valueEl.after(input);
+    row.classList.add("editing");
+    row.querySelector(".btn-edit").innerHTML = '<i class="ph-fill ph-check-circle"></i>';
+    input.focus();
+}
+
+// 結束修改：輸入框 → 文字
+function endEdit(row) {
+    row.querySelector(".inline-input").remove();
+    row.querySelector("[data-key]").hidden = false;
+    row.classList.remove("editing");
+    row.querySelector(".btn-edit").innerHTML = '<i class="ph ph-note-pencil"></i>';
+}
+
+// 儲存修改
+function saveEdit(row) {
+    const input = row.querySelector(".inline-input");
+    const source = getSource(row);
+
+    input.setCustomValidity("");
+    if (source === dateInput && !DEBUG_MODE && !isDateAllowed(input.value)) {
+        input.setCustomValidity("活動日期需在 2 個工作天之後");
+    }
+    if (!DEBUG_MODE && !input.reportValidity()) return;            // 格式錯誤就停在這
+
+    source.value = input.value;                                    // ① 寫回第 1、2 步
+    if (source === dateInput) dateInput.dispatchEvent(new Event("change"));   // 讓星期、車輛日期跟著更新
+
+    Object.assign(applyData, Object.fromEntries(new FormData(form)));   // ② 重新收集第 1 步
+    applyData.vehicles = collectVehicles();                             //    重新收集第 2 步
+
+    endEdit(row);
+    renderConfirm();                                               // ③ 重新顯示
+}
+
+const step4 = document.getElementById("step-4");
 
 // 修改鈕、刪除鈕
-document.getElementById("step-4").addEventListener("click", (event) => {
+step4.addEventListener("click", (event) => {
     const editBtn = event.target.closest(".btn-edit");
     if (editBtn) {
-        showStep(editBtn.dataset.edit);
+        const row = editBtn.closest(".confirm-row");
+        const editing = step4.querySelector(".confirm-row.editing");
+
+        if (editing === row) saveEdit(row);                        // 正在改這格 → 儲存
+        else if (editing) editing.querySelector(".inline-input").focus();   // 正在改別格 → 先完成那格
+        else startEdit(row);                                       // 沒在改 → 開始修改
         return;
     }
 
@@ -293,27 +379,57 @@ document.getElementById("step-4").addEventListener("click", (event) => {
         const index = Number(deleteBtn.dataset.index);
         if (!confirm("確定要刪除車輛 " + (index + 1) + " 嗎？")) return;
 
-        vehicleList.querySelectorAll(".vehicle-card")[index].remove();   // 一併刪除步驟 2 的卡片
+        vehicleList.querySelectorAll(".vehicle-card")[index].remove();
         updateVehicleCards();
         applyData.vehicles = collectVehicles();
         renderConfirm();
     }
 });
 
-formStep4.addEventListener("submit", (event) => {
+// Enter 儲存、Esc 取消
+step4.addEventListener("keydown", (event) => {
+    if (!event.target.classList.contains("inline-input")) return;
+    const row = event.target.closest(".confirm-row");
+
+    if (event.key === "Enter") {
+        event.preventDefault();                                    // ⚠️ 不擋的話會直接送出整份申請
+        saveEdit(row);
+    }
+    if (event.key === "Escape") endEdit(row);
+});
+
+formStep4.addEventListener("submit", async (event) => {          // async
     event.preventDefault();
     signError.textContent = "";
 
-    if (!DEBUG_MODE && !hasSigned) {                               // 沒簽名不能送出
+    if (document.querySelector(".confirm-row.editing")) {
+        signError.textContent = "還有資料正在修改，請先按 ✔ 儲存。";
+        return;
+    }
+
+    if (!DEBUG_MODE && !hasSigned) {
         signError.textContent = "請在簽名欄簽名。";
         return;
     }
 
     applyData.remark = document.getElementById("remark").value.trim();
-    applyData.signature = signPad.toDataURL("image/png");          // 把簽名轉成圖片文字
-    applyData.submittedAt = new Date().toISOString();
+    applyData.signature = signPad.toDataURL("image/png");
 
-    console.log("最終申請資料：", applyData);
-    // TODO：之後接後端，改成 fetch POST 把 applyData 送出去
-    showStep(5);                                                   // ← 原本的 alert 換成跳到完成頁
+    // 阻擋連送
+    const submitBtn = formStep4.querySelector(".btn-submit");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "送出中...";
+
+    const { ok, data, message } = await api.createApplication(applyData);
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = "確認送出";
+
+    if (!ok) {
+        signError.textContent = message;
+        return;
+    }
+
+    document.getElementById("success-id").textContent = data.id;   // API 產生的單號
+    showStep(5);
 });

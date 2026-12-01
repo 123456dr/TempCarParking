@@ -30,3 +30,16 @@ const STATUS_TEXT = {
     approved: "已核准",
     rejected: "已退件",
 };
+
+// 一行提示文字（載入中、查無資料、錯誤訊息）
+function showEmpty(container, text) {
+    const msg = document.createElement("p");
+    msg.className = "empty-msg";
+    msg.textContent = text;
+    container.replaceChildren(msg);                                // 清空並只放這一行
+}
+
+// 複製模具裡的第一個元素
+function cloneTemplate(id) {
+    return document.getElementById(id).content.cloneNode(true).firstElementChild;
+}

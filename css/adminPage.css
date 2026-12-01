@@ -1,0 +1,111 @@
+/* ===== 清單 ===== */
+.admin-item {
+    display: block;
+    margin-bottom: 16px;
+    color: inherit;                         /* 去掉連結的藍字底線 */
+    text-decoration: none;
+}
+
+.admin-unit { margin: 2px 0 12px; font-size: 13px; color: var(--text-muted); }
+
+/* ===== 詳細 ===== */
+.back-link {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.detail-card { margin-bottom: 16px; }
+.detail-label { font-size: 13px; color: var(--text-muted); }
+
+.detail-value {
+    margin: 4px 0 12px;
+    font-size: 17px;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+.detail-value:last-child { margin-bottom: 0; }
+
+.vehicle-lines { list-style: none; }
+.vehicle-lines li { margin-top: 12px; }
+.vehicle-lines strong { font-size: 17px; }
+
+.signature-img {
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: #ffffff;              /* 簽名紙固定白底 */
+}
+
+/* ===== 時間軸 ===== */
+.timeline-title { margin-bottom: 16px; font-size: 17px; }
+.timeline { list-style: none; }
+
+.tl-step {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    padding-bottom: 24px;
+}
+
+.tl-step:last-child { padding-bottom: 0; }
+
+.tl-step:not(:last-child)::after {         /* 圓圈之間的直線 */
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 36px;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--border);
+}
+
+.tl-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.tl-title { font-weight: 700; }
+.tl-desc { font-size: 13px; color: var(--text-muted); }
+
+/* 每種狀態：圖示（::before 的文字）＋ 顏色 */
+.done .tl-icon::before     { content: "✓"; }
+.current .tl-icon::before  { content: "…"; }
+.rejected .tl-icon::before { content: "✕"; }
+.locked .tl-icon::before   { content: "🔒"; }
+
+.done .tl-icon     { background-color: #22c55e; }
+.current .tl-icon  { border: 3px dashed #f59e0b; color: #f59e0b; }
+.rejected .tl-icon { background-color: #ef4444; }
+.locked .tl-icon   { background-color: var(--brand); }
+
+.done .tl-title     { color: #22c55e; }
+.current .tl-title  { color: #f59e0b; }
+.rejected .tl-title { color: #ef4444; }
+
+/* ===== 審核按鈕 ===== */
+.review-actions { display: flex; gap: 16px; }
+.review-actions button { flex: 1; }
+
+.btn-reject {
+    padding: 12px;
+    border: 1px solid #f87171;
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: #ef4444;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}

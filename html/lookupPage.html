@@ -9,18 +9,48 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>   <!-- 外部套件: 圖示庫 -->
     
     <link rel="stylesheet" href="../css/global.css">
-    <!-- <link rel="stylesheet" href="/css/"> -->
+    <link rel="stylesheet" href="../css/lookupPage.css">
 </head>
 <body>
-    <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
+    <div id="navbar-placeholder"></div>
 
-    <main>
-        <h2>lookupPage</h2>
+    <main class="page">
+        <div class="page-header">
+            <p class="page-eyebrow">REGISTRATION LOOKUP</p>
+            <h2>查詢我的登記</h2>
+            <p class="page-subtitle">輸入車牌即可查看目前狀態；狀態有變化時會自動更新。</p>
+        </div>
+
+        <form class="card lookup-form" id="lookup-form">
+            <input type="text" id="lookup-plate" placeholder="輸入車牌，例如 ABC-1234" required>
+            <button type="submit" class="btn-dark">查詢登記</button>
+        </form>
+
+        <div id="lookup-result"></div>
     </main>
 
-
+    <template id="result-template">
+        <div class="card result-card">
+            <div class="result-header">
+                <div>
+                    <h3 data-key="eventName"></h3>
+                    <p class="result-id" data-key="id"></p>
+                </div>
+                <span class="status-badge" data-key="status"></span>
+            </div>
+            <ul class="info-list">
+                <li>申請人：<span data-key="applicant"></span></li>
+                <li>活動：<span data-key="eventDate"></span></li>
+                <li>校區：<span data-key="campus"></span></li>
+                <li>進入時間：<span data-key="entryTime"></span></li>
+            </ul>
+            <p class="result-note" data-key="reviewNote"></p>
+        </div>
+    </template>
 
     <script src="../js/main.js"></script>
-    <!-- <script src="js/main.js"></script> -->
+    <script src="../js/utils.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/lookupPage.js"></script>
 </body>
 </html>

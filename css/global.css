@@ -9,6 +9,10 @@
     --brand-text: #ffffff;
     --notice-bg: #fdf8e1;
     --notice-text: #78350f;
+    --success-bg: #dcfce7;
+    --success-text: #15803d;
+    --danger-bg: #fee2e2;
+    --danger-text: #b91c1c;
 }
 /* 深色 */
 [data-theme="dark"] {
@@ -22,6 +26,10 @@
     --brand-text: #0B1021;    /* 字改深色 */
     --notice-bg: #3b3415;
     --notice-text: #fde68a;
+    --success-bg: #14532d;
+    --success-text: #86efac;
+    --danger-bg: #450a0a;
+    --danger-text: #fca5a5;
 }
 
 * {
@@ -131,4 +139,65 @@ body {
         width: 100%;
         margin-top: 12px;
     }
+}
+
+
+.card {
+    background-color: var(--surface);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);  /* x y 模糊 顏色 */
+}
+/* ===== 共用版面 ===== */
+.page {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 16px;
+}
+
+.page-header { margin-bottom: 16px; }
+.page-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 3px; }
+.page-header h2 { font-size: 22px; letter-spacing: 2px; }
+.page-subtitle { margin-top: 4px; font-size: 12px; color: var(--text-muted); }
+
+.empty-msg {
+    padding: 32px 0;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+/* ===== 共用元件 ===== */
+.info-list {                                /* 卡片裡的灰底列表 */
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 8px;
+    background-color: var(--bg);
+    font-size: 14px;
+}
+
+.status-badge {                             /* 膠囊狀態標籤 */
+    flex-shrink: 0;
+    height: fit-content;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-pending  { background-color: var(--notice-bg);  color: var(--notice-text); }
+.status-approved { background-color: var(--success-bg); color: var(--success-text); }
+.status-rejected { background-color: var(--danger-bg);  color: var(--danger-text); }
+
+.btn-dark {
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--brand);
+    color: var(--brand-text);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
 }

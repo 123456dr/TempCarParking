@@ -30,7 +30,7 @@
 
                     <div class="form-group">
                         <label for="applicant">申請人</label>
-                        <input type="text" id="applicant" name="applicant" placeholder="請輸入姓名" required>
+                        <input type="text" id="applicant" name="applicant" placeholder="請輸入姓名" autocomplete="name" required>
                     </div>
 
                     <div class="form-group">
@@ -48,7 +48,7 @@
 
                     <div class="form-group">
                         <label for="email">申請人 Email</label>
-                        <input type="email" id="email" name="email" placeholder="xxx@xx.xx" required>
+                        <input type="email" id="email" name="email" placeholder="xxx@xx.xx" autocomplete="email" required>
                     </div>
 
                     <div class="form-group">
@@ -130,32 +130,32 @@
                     <div class="confirm-row">
                         <span class="confirm-label">申請人：</span>
                         <span class="confirm-value" data-key="applicant"></span>
-                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改申請人"><i class="ph ph-note-pencil"></i></button>
+                        <button type="button" class="btn-edit" aria-label="修改申請人"><i class="ph ph-note-pencil"></i></button>
                     </div>
                     <div class="confirm-row">
                         <span class="confirm-label">申請單位：</span>
                         <span class="confirm-value" data-key="unit"></span>
-                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改申請單位"><i class="ph ph-note-pencil"></i></button>
+                        <button type="button" class="btn-edit" aria-label="修改申請單位"><i class="ph ph-note-pencil"></i></button>
                     </div>
                     <div class="confirm-row">
                         <span class="confirm-label">活動日期：</span>
                         <span class="confirm-value" data-key="eventDate"></span>
-                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改活動日期"><i class="ph ph-note-pencil"></i></button>
+                        <button type="button" class="btn-edit" aria-label="修改活動日期"><i class="ph ph-note-pencil"></i></button>
                     </div>
                     <div class="confirm-row">
                         <span class="confirm-label">申請人 Email：</span>
                         <span class="confirm-value" data-key="email"></span>
-                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改 Email"><i class="ph ph-note-pencil"></i></button>
+                        <button type="button" class="btn-edit" aria-label="修改 Email"><i class="ph ph-note-pencil"></i></button>
                     </div>
                     <div class="confirm-row">
                         <span class="confirm-label">活動名稱：</span>
                         <span class="confirm-value" data-key="eventName"></span>
-                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改活動名稱"><i class="ph ph-note-pencil"></i></button>
+                        <button type="button" class="btn-edit" aria-label="修改活動名稱"><i class="ph ph-note-pencil"></i></button>
                     </div>
                     <div class="confirm-row">
                         <span class="confirm-label">停車校區：</span>
                         <span class="confirm-value" data-key="campus"></span>
-                        <button type="button" class="btn-edit" data-edit="1" aria-label="修改停車校區"><i class="ph ph-note-pencil"></i></button>
+                        <button type="button" class="btn-edit" aria-label="修改停車校區"><i class="ph ph-note-pencil"></i></button>
                     </div>
                 </div>
                 
@@ -168,22 +168,22 @@
                         <div class="confirm-row">
                             <span class="confirm-label">車牌號碼：</span>
                             <span class="confirm-value" data-key="plate"></span>
-                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改車牌號碼"><i class="ph ph-note-pencil"></i></button>
+                            <button type="button" class="btn-edit" aria-label="修改車牌號碼"><i class="ph ph-note-pencil"></i></button>
                         </div>
                         <div class="confirm-row">
                             <span class="confirm-label">車主姓名：</span>
                             <span class="confirm-value" data-key="owner"></span>
-                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改車主姓名"><i class="ph ph-note-pencil"></i></button>
+                            <button type="button" class="btn-edit" aria-label="修改車主姓名"><i class="ph ph-note-pencil"></i></button>
                         </div>
                         <div class="confirm-row">
                             <span class="confirm-label">聯絡電話：</span>
                             <span class="confirm-value" data-key="phone"></span>
-                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改聯絡電話"><i class="ph ph-note-pencil"></i></button>
+                            <button type="button" class="btn-edit" aria-label="修改聯絡電話"><i class="ph ph-note-pencil"></i></button>
                         </div>
                         <div class="confirm-row">
                             <span class="confirm-label">進入時間：</span>
                             <span class="confirm-value" data-key="entryTime"></span>
-                            <button type="button" class="btn-edit" data-edit="2" aria-label="修改進入時間"><i class="ph ph-note-pencil"></i></button>
+                            <button type="button" class="btn-edit" aria-label="修改進入時間"><i class="ph ph-note-pencil"></i></button>
                         </div>
                     </div>
                 </template>
@@ -217,6 +217,13 @@
             <div class="success">
                 <div class="success-icon"><i class="ph-bold ph-check"></i></div>
                 <p class="success-text">資料完成已送出</p>
+
+                <div class="card success-card">
+                    <p class="success-label">您的申請單號</p>
+                    <p class="success-id" id="success-id"></p>
+                    <p class="success-hint">之後可用「車號＋申請人 Email 或 車主電話後三碼」查詢或刪除登記</p>
+                </div>
+                <a href="lookupPage.html" class="success-link">前往查詢 <i class="ph ph-arrow-right"></i></a>
             </div>
         </section>
     </main>
@@ -234,7 +241,7 @@
 
             <div class="form-group">
                 <label data-for="vehicle-plate">車號</label>
-                <input type="text" class="vehicle-plate" data-field="vehicle-plate" placeholder="ABC-1234"
+                <input type="text" class="vehicle-plate" data-field="vehicle-plate" placeholder="ABC-1234" autocapitalize="characters"
                        pattern="[A-Za-z0-9]{2,4}-[A-Za-z0-9]{2,4}" title="格式範例：ABC-1234" required>
             </div>
 

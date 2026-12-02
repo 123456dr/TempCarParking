@@ -8,7 +8,9 @@ const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
 
 // ===== 除錯模式：網址加上 ?debug 就開啟，例如 applyPage.html?debug =====
-const DEBUG_MODE = new URLSearchParams(location.search).has("debug");
+// 只有在自己電腦（localhost / 127.0.0.1）上才能開啟；部署到網路上後，別人加 ?debug 也沒有作用
+const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
+const DEBUG_MODE = isLocal && new URLSearchParams(location.search).has("debug");
 
 if (DEBUG_MODE) {
     document.querySelectorAll("form").forEach(f => {
@@ -168,29 +170,23 @@ addVehicle();                                                      // 一開始�
 
 
 
- // ===== 步驟 3：停車規範 =====
+// ===== 步驟 3：停車規範 =====
 const formStep3 = document.getElementById("form-step3");
-const agreeRules = document.getElementById("agreeRules");
-const continueBtn = document.getElementById("continueBtn");
+const agreeRules = document.getElementById("agreeRules");           // 「我已閱讀」勾選框
+const continueBtn = document.getElementById("continueBtn");         // NEXT 按鈕
 
-// 勾選框控制 NEXT 按鈕
+// 沒勾選就不能按 NEXT（disabled = true 代表按鈕不能按）；DEBUG 模式例外
+continueBtn.disabled = !DEBUG_MODE;
 agreeRules.addEventListener("change", () => {
-    continueBtn.disabled = !agreeRules.checked;
+    continueBtn.disabled = !DEBUG_MODE && !agreeRules.checked;
 });
 
-// 提交表單，進入 Step 4
+// 按下 NEXT → 進入第 4 步
 formStep3.addEventListener("submit", (event) => {
-    event.preventDefault();
-
-    // 未勾選：跳出提醒，不進入下一步
-    if (!agreeRules.checked) {
-        alert("請先勾選「我已閱讀並了解以上停車規範」！");
-        return;
-    }
-
-    applyData.agreed = true;
-    renderConfirm();
+    event.preventDefault();                                        // 擋住表單預設的重新整理
+    renderConfirm();                                               // 把資料填進確認頁
     showStep(4);
+    setupSignPad();                                                // 第 4 步顯示出來後，才量得到簽名板的大小（之前少了這行，簽名位置會偏移）
 });
 
 
@@ -262,40 +258,146 @@ function fillKeys(container, data) {
     });
 }
 
-// 把 applyData 畫到畫面上
-function renderConfirm() {
-    // ① 申請人資料：HTML 已經寫好，只需要填入
-    fillKeys(confirmInfo, {
-        ...applyData,                                              // 複製全部資料
-        eventDate: formatDate(applyData.eventDate) + "（" + weekdayInput.value + "）",   // 只有日期改成顯示用的格式
-    });
 
-    // ② 車輛：數量不固定，用模具複製
-    confirmVehicles.replaceChildren();                             // 先清空舊的
+// ===== 確認頁：顯示資料 =====
+
+// 重建車輛卡片（進入第 4 步、刪除車輛時用）
+function renderConfirm() {
+    confirmVehicles.replaceChildren();
     applyData.vehicles.forEach((vehicle, i) => {
         const card = confirmVehicleTemplate.content.cloneNode(true).querySelector(".confirm-vehicle");
-
+        card.dataset.index = i;                                    // 原地修改要知道是第幾台
         card.querySelector(".vehicle-title").textContent = "車輛 " + (i + 1);
 
         const deleteBtn = card.querySelector(".btn-delete");
-        deleteBtn.dataset.index = i;                               // 記住是第幾台
-        deleteBtn.hidden = applyData.vehicles.length === 1;        // 只剩一台時不能刪
+        deleteBtn.dataset.index = i;
+        deleteBtn.hidden = applyData.vehicles.length === 1;
 
+        confirmVehicles.appendChild(card);
+    });
+    refreshConfirm();
+}
+
+// 只更新文字，不重建卡片（原地修改後用）
+function refreshConfirm() {
+    fillKeys(confirmInfo, {
+        ...applyData,
+        eventDate: formatDate(applyData.eventDate) + "（" + weekdayInput.value + "）",
+    });
+    confirmVehicles.querySelectorAll(".confirm-vehicle").forEach((card, i) => {
+        const vehicle = applyData.vehicles[i];
         fillKeys(card, {
             ...vehicle,
             entryTime: formatDate(applyData.eventDate) + " " + vehicle.entryTime,
         });
-
-        confirmVehicles.appendChild(card);
     });
 }
 
 
+// ===== 確認頁：原地修改 =====
+
+// 確認頁的 key → 第 2 步車輛卡片的輸入框
+const VEHICLE_FIELD = {
+    plate: ".vehicle-plate",
+    owner: ".vehicle-owner",
+    phone: ".vehicle-phone",
+    entryTime: ".vehicle-time",
+};
+
+// 找出這一行對應到第 1、2 步的哪個輸入框（資料只存在那裡一份）
+function getSource(row) {
+    const key = row.querySelector("[data-key]").dataset.key;
+    const card = row.closest(".confirm-vehicle");
+    if (!card) return form.elements[key];
+    const vehicleCard = vehicleList.querySelectorAll(".vehicle-card")[card.dataset.index];
+    return vehicleCard.querySelector(VEHICLE_FIELD[key]);
+}
+
+// 活動日期是否在 2 個工作天之後
+function isDateAllowed(value) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return countWorkdays(today, new Date(value + "T00:00")) >= 2;
+}
+
+// 開始修改：文字 → 輸入框
+function startEdit(row) {
+    const valueEl = row.querySelector("[data-key]");
+    const source = getSource(row);
+    let input;
+
+    if (valueEl.dataset.key === "campus") {                        // radio → 下拉選單
+        input = document.createElement("select");
+        ["博愛校區", "天母校區"].forEach(name => input.add(new Option(name, name)));
+    } else {
+        input = document.createElement("input");
+        input.type = source.type;                                  // 沿用原本輸入框的設定
+        if (source.pattern) input.pattern = source.pattern;
+    }
+    input.className = "inline-input";
+    input.required = true;
+    input.value = source.value;
+
+    valueEl.hidden = true;
+    valueEl.after(input);
+    row.classList.add("editing");
+    row.querySelector(".btn-edit").innerHTML = '<i class="ph-fill ph-check-circle"></i>';
+    input.focus();
+}
+
+// 結束修改：輸入框 → 文字
+function endEdit(row) {
+    row.classList.remove("editing", "invalid");                    // ⚠️ 先拿掉 class，再移除輸入框
+    row.querySelector(".inline-input").remove();
+    row.querySelector("[data-key]").hidden = false;
+    row.querySelector(".btn-edit").innerHTML = '<i class="ph ph-note-pencil"></i>';
+}
+
+// 儲存修改；auto = true 代表是「失去焦點」自動觸發的
+function saveEdit(row, auto = false) {
+    const input = row.querySelector(".inline-input");
+    const source = getSource(row);
+
+    input.setCustomValidity("");
+    if (source === dateInput && !DEBUG_MODE && !isDateAllowed(input.value)) {
+        input.setCustomValidity("活動日期需在 2 個工作天之後");
+    }
+
+    if (!DEBUG_MODE && !input.checkValidity()) {                   // 格式錯誤
+        row.classList.add("invalid");
+        if (!auto) input.reportValidity();                         // 手動儲存才跳出泡泡
+        return;
+    }
+
+    source.value = input.value;                                    // ① 寫回第 1、2 步
+    if (source === dateInput) dateInput.dispatchEvent(new Event("change"));
+
+    Object.assign(applyData, Object.fromEntries(new FormData(form)));   // ② 重新收集
+    applyData.vehicles = collectVehicles();
+
+    endEdit(row);
+    refreshConfirm();                                              // ③ 只更新文字
+}
+
+
+// ===== 確認頁：事件 =====
+const step4 = document.getElementById("step-4");
+
+// 點 ✔ 時先擋住「失去焦點」，交給 click 處理儲存
+step4.addEventListener("pointerdown", (event) => {
+    if (event.target.closest(".confirm-row.editing .btn-edit")) event.preventDefault();
+});
+
 // 修改鈕、刪除鈕
-document.getElementById("step-4").addEventListener("click", (event) => {
+step4.addEventListener("click", (event) => {
     const editBtn = event.target.closest(".btn-edit");
     if (editBtn) {
-        showStep(editBtn.dataset.edit);
+        const row = editBtn.closest(".confirm-row");
+        const editing = step4.querySelector(".confirm-row.editing");
+
+        if (editing === row) saveEdit(row);                        // 正在改這格 → 儲存
+        else if (editing) editing.querySelector(".inline-input").focus();   // 別格還沒改好 → 先改那格
+        else startEdit(row);
         return;
     }
 
@@ -304,27 +406,97 @@ document.getElementById("step-4").addEventListener("click", (event) => {
         const index = Number(deleteBtn.dataset.index);
         if (!confirm("確定要刪除車輛 " + (index + 1) + " 嗎？")) return;
 
-        vehicleList.querySelectorAll(".vehicle-card")[index].remove();   // 一併刪除步驟 2 的卡片
+        vehicleList.querySelectorAll(".vehicle-card")[index].remove();
         updateVehicleCards();
         applyData.vehicles = collectVehicles();
         renderConfirm();
     }
 });
 
+// 失去焦點 → 自動儲存
+step4.addEventListener("focusout", (event) => {
+    if (!event.target.classList.contains("inline-input")) return;
+    const row = event.target.closest(".confirm-row");
+    if (row.classList.contains("editing")) saveEdit(row, true);
+});
+
+// Enter 儲存、Esc 取消
+step4.addEventListener("keydown", (event) => {
+    if (!event.target.classList.contains("inline-input")) return;
+    const row = event.target.closest(".confirm-row");
+
+    if (event.key === "Enter") {
+        event.preventDefault();                                    // 不擋的話會送出整份申請
+        saveEdit(row);
+    }
+    if (event.key === "Escape") endEdit(row);
+});
+
+
+// ===== 送出：存進 localStorage =====
+const STORAGE_KEY = "parkingApplications";
+
+function saveApplication(remark, signature) {
+    // 讀出目前的申請清單（localStorage 只能存文字，用 JSON.parse 轉回陣列；資料壞掉就當作空的）
+    let list;
+    try {
+        list = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+        list = [];
+    }
+
+    // 產生單號：UT-年月日-今天第幾筆，例如 UT-261202-01
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const prefix = "UT-" + String(now.getFullYear()).slice(2) + pad(now.getMonth() + 1) + pad(now.getDate());
+
+    // 找出今天已經用過的最大流水號，新單號 = 最大號 + 1
+    // （以前用「今天有幾筆」來算，刪除資料後筆數變少，會產生重複的單號）
+    const usedNumbers = list
+        .filter(app => app.id.startsWith(prefix))                  // 只看今天的單號
+        .map(app => Number(app.id.slice(-2)));                     // "UT-261202-03" → 最後兩個字 "03" → 數字 3
+    const nextNumber = Math.max(0, ...usedNumbers) + 1;            // 今天還沒有任何單號時，Math.max(0) = 0
+
+    // 依照 seed.json 的格式整理
+    const record = {
+        id: prefix + "-" + pad(nextNumber),
+        status: "pending",
+        applicant: applyData.applicant,
+        unit: applyData.unit,
+        eventDate: applyData.eventDate,
+        email: applyData.email,
+        eventName: applyData.eventName,
+        campus: applyData.campus,
+        vehicles: applyData.vehicles,
+        remark: remark,
+        signature: signature,
+        submittedAt: now.toISOString(),
+        reviewedAt: null,
+        reviewNote: "",
+    };
+
+    list.push(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));       // 陣列 → 字串存起來
+    return record.id;
+}
+
 formStep4.addEventListener("submit", (event) => {
     event.preventDefault();
     signError.textContent = "";
 
-    if (!DEBUG_MODE && !hasSigned) {                               // 沒簽名不能送出
+    if (step4.querySelector(".confirm-row.editing")) {
+        signError.textContent = "有欄位格式不正確，請先修正紅框的欄位。";
+        return;
+    }
+    if (!DEBUG_MODE && !hasSigned) {
         signError.textContent = "請在簽名欄簽名。";
         return;
     }
 
-    applyData.remark = document.getElementById("remark").value.trim();
-    applyData.signature = signPad.toDataURL("image/png");          // 把簽名轉成圖片文字
-    applyData.submittedAt = new Date().toISOString();
+    const remark = document.getElementById("remark").value.trim();
+    const signature = hasSigned ? signPad.toDataURL("image/png") : "";
+    const id = saveApplication(remark, signature);
 
-    console.log("最終申請資料：", applyData);
-    // TODO：之後接後端，改成 fetch POST 把 applyData 送出去
-    showStep(5);                                                   // ← 原本的 alert 換成跳到完成頁
+    document.getElementById("success-id").textContent = id;
+    showStep(5);
 });

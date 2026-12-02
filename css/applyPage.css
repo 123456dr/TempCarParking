@@ -13,13 +13,6 @@
     margin: 0 0 20px;
 }
 
-.card {
-    background-color: var(--surface);
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);  /* x y 模糊 顏色 */
-}
-
 .card-header {
     display: flex;
     justify-content: space-between;
@@ -105,12 +98,6 @@
     width: 18px;
     height: 18px;
     accent-color: var(--brand);
-}
-
-.error-msg {
-    color: #dc2626;
-    font-size: 14px;
-    margin: 0;
 }
 
 .form-actions {
@@ -466,4 +453,73 @@
     0%   { transform: scale(0);   opacity: 0; }
     80%  { transform: scale(1.1); }
     100% { transform: scale(1);   opacity: 1; }
+}
+
+/* ===== 車號顯示大寫 ===== */
+.vehicle-plate {
+    text-transform: uppercase;
+}
+
+/* ===== 停用中的按鈕 ===== */
+.btn-next:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ===== 確認頁原地修改 ===== */
+.inline-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+}
+
+.inline-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
+
+.confirm-row.editing .btn-edit {
+    color: #10b981;                         /* 修改中：綠色 ✔ */
+}
+
+.confirm-row.invalid .inline-input {
+    border-color: #ef4444;                  /* 格式錯誤：紅框 */
+}
+
+/* ===== 完成頁單號 ===== */
+.success-card {
+    width: 100%;
+    text-align: center;
+}
+
+.success-label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.success-id {
+    margin: 4px 0 8px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    user-select: all;                       /* 點一下就全選，方便複製 */
+}
+
+.success-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.success-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #3b82f6;
+    font-size: 14px;
 }

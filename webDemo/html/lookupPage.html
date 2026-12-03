@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">                                                   <!-- 編碼方法 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">   <!-- RWD 響應式 & 預設縮放比例 1-->
+    <title>lookupPage</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">   <!-- 外部套件: 字型 -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>   <!-- 外部套件: 圖示庫 -->
+    
+    <link rel="stylesheet" href="../css/global.css">
+    <link rel="stylesheet" href="../css/lookupPage.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
+
+    <main class="page">
+        <div class="page-header">
+            <p class="page-eyebrow">REGISTRATION LOOKUP</p>
+            <h2>查詢我的登記</h2>
+            <p class="page-subtitle">輸入車號與驗證資訊，即可查看或刪除登記。</p>
+        </div>
+
+        <!-- 查詢表單 -->
+        <form class="card" id="lookup-form">
+            <label class="field">
+                <span>車號</span>
+                <input class="input" type="text" id="lookup-plate" placeholder="例如 ABC-1234"
+                       autocapitalize="characters" required>
+            </label>
+            <label class="field">
+                <span>申請人 Email 或 車主電話後三碼</span>
+                <input class="input" type="text" id="lookup-verify" placeholder="ming@example.com 或 678"
+                       pattern="[0-9]{3}|[^@\s]+@[^@\s]+\.[^@\s]+" title="請輸入 Email，或 3 位數字的電話後三碼" required>
+            </label>
+            <p class="error-msg" id="lookup-error"></p>
+            <button type="submit" class="btn-dark btn-block">查詢登記</button>
+        </form>
+
+        <div id="lookup-result"></div>
+    </main>
+
+    <!-- 查詢結果卡片的模具 -->
+    <template id="result-template">
+        <section class="card result-card">
+            <div class="result-header">
+                <div>
+                    <h3 data-key="eventName"></h3>
+                    <p class="result-id" data-key="idText"></p>
+                </div>
+                <span class="status-badge" data-key="status"></span>
+            </div>
+
+            <ul class="info-list">
+                <li><span class="info-label">申請人</span><span data-key="applicantUnit"></span></li>
+                <li><span class="info-label">活動日期</span><span data-key="date"></span></li>
+                <li><span class="info-label">停車校區</span><span data-key="campus"></span></li>
+                <li><span class="info-label">進入時間</span><span data-key="entryTime"></span></li>
+            </ul>
+
+            <p class="result-note" data-key="reviewNote"></p>
+
+            <button type="button" class="btn-danger btn-block btn-delete">
+                <i class="ph ph-trash"></i> 刪除這筆登記
+            </button>
+        </section>
+    </template>
+
+
+    <script src="../js/main.js"></script>
+    <script src="../js/data.js"></script>
+    <script src="../js/lookupPage.js"></script>
+</body>
+</html>

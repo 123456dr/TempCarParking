@@ -1,0 +1,237 @@
+/* ===== 清單標題列：標題靠左、登出靠右 ===== */
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.btn-logout {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* ===== 清單卡片 ===== */
+.admin-item {
+    display: block;
+    margin-bottom: 16px;
+    color: inherit;                         /* 去掉連結的藍字底線 */
+    text-decoration: none;
+    transition: transform 0.2s;
+}
+
+.admin-item:hover {
+    transform: translateY(-2px);
+}
+
+.admin-item-header {                       /* 卡片標題列：活動名稱靠左、狀態標籤靠右 */
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.admin-item h3 {
+    font-size: 17px;
+}
+
+.admin-unit {
+    margin: 2px 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ===== 詳細資料 ===== */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.detail-card {
+    margin-bottom: 16px;
+}
+
+.detail-label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.detail-value {
+    margin: 4px 0 12px;
+    font-size: 17px;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+.detail-value:last-child {
+    margin-bottom: 0;
+}
+
+.vehicle-lines {
+    list-style: none;
+}
+
+.vehicle-lines li {
+    margin-top: 12px;
+}
+
+.vehicle-lines strong {
+    font-size: 17px;
+}
+
+.signature-img {
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: #ffffff;              /* 簽名紙固定白底 */
+}
+
+/* ===== 簽核進度時間軸 ===== */
+.timeline-title {
+    margin-bottom: 16px;
+    font-size: 17px;
+}
+
+.timeline {
+    list-style: none;
+}
+
+.tl-step {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    padding-bottom: 24px;
+}
+
+.tl-step:last-child {
+    padding-bottom: 0;
+}
+
+.tl-step:not(:last-child)::after {         /* 圓圈之間的直線 */
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 36px;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--border);
+}
+
+.tl-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.tl-title {
+    font-weight: 700;
+}
+
+.tl-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* 每種狀態的圖示（用 CSS 放文字）與顏色 */
+.done .tl-icon::before     { content: "✓"; }
+.current .tl-icon::before  { content: "…"; }
+.rejected .tl-icon::before { content: "✕"; }
+.locked .tl-icon::before   { content: "🔒"; }
+
+.done .tl-icon     { background-color: #22c55e; }
+.current .tl-icon  { border: 3px dashed #f59e0b; color: #f59e0b; }
+.rejected .tl-icon { background-color: #ef4444; }
+.locked .tl-icon   { background-color: var(--brand); }
+
+.done .tl-title     { color: #22c55e; }
+.current .tl-title  { color: #f59e0b; }
+.rejected .tl-title { color: #ef4444; }
+
+/* ===== 審核按鈕 ===== */
+.review-actions {
+    display: flex;
+    gap: 16px;
+}
+
+.review-actions button {
+    flex: 1;
+}
+
+/* ===== 篩選按鈕 ===== */
+.filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.filter-group {
+    display: flex;
+    flex-wrap: wrap;                        /* 太窄就換行 */
+    gap: 6px;
+}
+
+.filter-group label {
+    position: relative;                     /* 讓裡面藏起來的 radio 以這裡為定位基準 */
+}
+
+.filter-group input {                       /* 把原本的圓形 radio 藏起來（但鍵盤和螢幕閱讀器仍可使用） */
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.filter-group span {                        /* 看起來像膠囊按鈕的文字 */
+    display: inline-block;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.filter-group input:checked + span {       /* 被選中的那一個：深色底 */
+    border-color: var(--brand);
+    background-color: var(--brand);
+    color: var(--brand-text);
+}
+
+.filter-group input:focus-visible + span { /* 用鍵盤選到時顯示藍框 */
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+/* ===== 已過期的小標籤 ===== */
+.expired-tag {
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background-color: var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.review-actions[hidden] {                  /* 有 display: flex 時 hidden 會失效，要另外寫 */
+    display: none;
+}

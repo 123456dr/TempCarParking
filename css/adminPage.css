@@ -231,3 +231,7 @@
     color: var(--text-muted);
     font-size: 12px;
 }
+
+.review-actions[hidden] {                  /* 有 display: flex 時 hidden 會失效，要另外寫 */
+    display: none;
+}

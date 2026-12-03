@@ -433,54 +433,10 @@ step4.addEventListener("keydown", (event) => {
 });
 
 
-// ===== 送出：存進 localStorage =====
-const STORAGE_KEY = "parkingApplications";
+// ===== 送出：交給伺服器存進 data/applications.json =====
+// 單號、送出時間、狀態都由伺服器產生（server.js），瀏覽器只負責把填好的資料送過去
 
-function saveApplication(remark, signature) {
-    // 讀出目前的申請清單（localStorage 只能存文字，用 JSON.parse 轉回陣列；資料壞掉就當作空的）
-    let list;
-    try {
-        list = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    } catch {
-        list = [];
-    }
-
-    // 產生單號：UT-年月日-今天第幾筆，例如 UT-261202-01
-    const now = new Date();
-    const pad = n => String(n).padStart(2, "0");
-    const prefix = "UT-" + String(now.getFullYear()).slice(2) + pad(now.getMonth() + 1) + pad(now.getDate());
-
-    // 找出今天已經用過的最大流水號，新單號 = 最大號 + 1
-    // （以前用「今天有幾筆」來算，刪除資料後筆數變少，會產生重複的單號）
-    const usedNumbers = list
-        .filter(app => app.id.startsWith(prefix))                  // 只看今天的單號
-        .map(app => Number(app.id.slice(-2)));                     // "UT-261202-03" → 最後兩個字 "03" → 數字 3
-    const nextNumber = Math.max(0, ...usedNumbers) + 1;            // 今天還沒有任何單號時，Math.max(0) = 0
-
-    // 依照 seed.json 的格式整理
-    const record = {
-        id: prefix + "-" + pad(nextNumber),
-        status: "pending",
-        applicant: applyData.applicant,
-        unit: applyData.unit,
-        eventDate: applyData.eventDate,
-        email: applyData.email,
-        eventName: applyData.eventName,
-        campus: applyData.campus,
-        vehicles: applyData.vehicles,
-        remark: remark,
-        signature: signature,
-        submittedAt: now.toISOString(),
-        reviewedAt: null,
-        reviewNote: "",
-    };
-
-    list.push(record);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));       // 陣列 → 字串存起來
-    return record.id;
-}
-
-formStep4.addEventListener("submit", (event) => {
+formStep4.addEventListener("submit", async (event) => {
     event.preventDefault();
     signError.textContent = "";
 
@@ -493,10 +449,45 @@ formStep4.addEventListener("submit", (event) => {
         return;
     }
 
-    const remark = document.getElementById("remark").value.trim();
-    const signature = hasSigned ? signPad.toDataURL("image/png") : "";
-    const id = saveApplication(remark, signature);
+    // 送出期間鎖住按鈕，避免連按送出好幾筆
+    const submitBtn = formStep4.querySelector(".btn-submit");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "送出中...";
 
-    document.getElementById("success-id").textContent = id;
-    showStep(5);
+    // 依照 seed.json 的格式整理要送出的資料
+    const record = {
+        applicant: applyData.applicant,
+        unit: applyData.unit,
+        eventDate: applyData.eventDate,
+        email: applyData.email,
+        eventName: applyData.eventName,
+        campus: applyData.campus,
+        vehicles: applyData.vehicles,
+        remark: document.getElementById("remark").value.trim(),
+        signature: hasSigned ? signPad.toDataURL("image/png") : "",
+    };
+
+    try {
+        // fetch 把資料用 POST 送到伺服器；伺服器會再檢查一次，通過才存檔並回傳單號
+        const res = await fetch("/api/applications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record),
+        });
+        if (!(res.headers.get("Content-Type") || "").includes("application/json")) {
+            throw new Error("部署 DEMO 版需要伺服器：請執行 node server.js，再開啟 http://localhost:3000");
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);                // 伺服器說資料有問題，例如「車號格式不正確」
+
+        document.getElementById("success-id").textContent = data.id;
+        showStep(5);
+    } catch (error) {
+        signError.textContent = error.message.includes("fetch")
+            ? "連不到伺服器，請確認 node server.js 正在執行"
+            : error.message;
+    } finally {
+        submitBtn.disabled = false;                                // 不管成功失敗，最後都把按鈕恢復
+        submitBtn.textContent = "確認送出";
+    }
 });

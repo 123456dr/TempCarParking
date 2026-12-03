@@ -1,111 +1,70 @@
 // =================================================================
-// adminPage.js：管理員頁
+// adminPage.js（部署 DEMO 版）：管理員頁
 //
 // 這一頁有三個畫面，同一時間只會顯示一個：
 //   1. 登入畫面（view-login）：還沒登入時
 //   2. 申請清單（view-list）：登入後，網址沒有 ?id=
 //   3. 詳細資料（view-detail）：登入後，網址有 ?id=單號
+//
+// 和網頁 DEMO 版的差別：
+//   帳密存在伺服器的 .env，比對也在 server.js 裡做，這個檔案完全沒有密碼。
+//   登入成功後伺服器給一張隨機的「登入憑證」（token），之後每次要資料都帶著它，
+//   伺服器檢查憑證有效才給資料，所以在 F12 自己亂加登入紀錄也拿不到任何資料。
 // =================================================================
 
-
-// ===== 管理員帳號 =====
-// 程式裡不存放密碼本身，只存放「密碼經過 PBKDF2 運算後的結果」（稱為雜湊值）。
-//   - 同樣的密碼永遠算出同樣的結果，但無法從結果反推回密碼
-//   - salt（鹽）：一串隨機值，混進密碼一起算，讓別人無法用事先算好的表格查密碼
-//   - iterations（次數）：重複運算 31 萬次，讓猜密碼的人每猜一次都要花很多時間
-// 所以程式碼放上 GitHub，別人看得到雜湊值，也很難猜出密碼。
-//
-// 想換密碼：打開管理員頁，在 F12 的 Console 輸入
-//   await makeAdminHash("你的新密碼")
-// 把印出來的 salt 和 hash 貼到下面，取代舊的值。密碼請用 12 個字以上、混合大小寫和數字。
-const ADMIN_AUTH = {
-    user: "admin",
-    salt: "59dbf83507ed9ba02dbaa16feec8d0c9",
-    iterations: 310000,
-    hash: "01ba135b0b938ed1e4577775b7c7334439e72391919e92df1ab4da0de2d12942",
-};
-
-// 登入後多久自動登出（分鐘）
-const SESSION_MINUTES = 30;
-
-// 讀取網址裡的 ?id=...
-// 例如 adminPage.html?id=UT-261120-01 → "UT-261120-01"；沒有的話是 null
+// 讀取網址裡的 ?id=...，例如 adminPage.html?id=UT-261120-01 → "UT-261120-01"；沒有就是 null
 const currentId = new URLSearchParams(location.search).get("id");
 
 
-// 把密碼用 PBKDF2 算成雜湊值（一長串 0～9、a～f 的文字）
-// 用的是瀏覽器內建的加密功能 crypto.subtle（只在 https、localhost、127.0.0.1 下可用）
-async function hashPassword(password, saltHex, iterations) {
-    const toBytes = hex => new Uint8Array(hex.match(/../g).map(h => parseInt(h, 16)));   // 16 進位文字 → 位元組
-    const key = await crypto.subtle.importKey(
-        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
-    );
-    const bits = await crypto.subtle.deriveBits(
-        { name: "PBKDF2", hash: "SHA-256", salt: toBytes(saltHex), iterations }, key, 256
-    );
-    return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");   // 位元組 → 16 進位文字
-}
-
-// 換密碼用的工具：產生新的 salt，算出新密碼的雜湊值，印在 Console
-async function makeAdminHash(newPassword) {
-    const salt = [...crypto.getRandomValues(new Uint8Array(16))]
-        .map(b => b.toString(16).padStart(2, "0")).join("");      // 隨機產生 16 個位元組當作 salt
-    const hash = await hashPassword(newPassword, salt, ADMIN_AUTH.iterations);
-    console.log("把下面兩行貼到 adminPage.js 的 ADMIN_AUTH 裡：");
-    console.log(`salt: "${salt}",`);
-    console.log(`hash: "${hash}",`);
-}
-
-
-// ===== 切換畫面：只顯示指定的那一個，其他藏起來 =====
+// ===== 切換畫面：只顯示指定的那一個 =====
 function show(viewId) {
     ["view-login", "view-list", "view-detail"].forEach(id => {
-        document.getElementById(id).hidden = id !== viewId;        // 不是指定的畫面 → hidden = true（藏起來）
+        document.getElementById(id).hidden = id !== viewId;
     });
+}
+
+// 伺服器回答「請先登入」（401）→ 丟掉舊憑證、回到登入畫面
+// 其他錯誤 → 跳出訊息
+function handleError(error) {
+    if (error.status === 401) {
+        sessionStorage.removeItem("adminToken");
+        document.getElementById("login-error").textContent = "登入已過期，請重新登入";
+        show("view-login");
+        return;
+    }
+    alert(error.message);
 }
 
 
 // ===== 登入 / 登出 =====
 
-// 有沒有登入？看 sessionStorage 裡的登入時間，而且還沒超過 SESSION_MINUTES 分鐘
-// sessionStorage 和 localStorage 用法一樣，差別是「關掉分頁就會清空」，等於自動登出
-function isLoggedIn() {
-    const loginAt = Number(sessionStorage.getItem("adminLoginAt"));   // 登入的時間（毫秒）；沒有就是 0
-    return loginAt > 0 && Date.now() - loginAt < SESSION_MINUTES * 60 * 1000;
-}
-
 // 按下「登入」
 document.getElementById("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();                                        // 擋住表單預設的重新整理
     const errorEl = document.getElementById("login-error");
+    errorEl.textContent = "";
 
-    // 錯太多次 → 先暫停
-    const wait = lockRemaining("login");
-    if (wait > 0) {
-        errorEl.textContent = `嘗試次數過多，請 ${wait} 秒後再試`;
-        return;
+    try {
+        const { token } = await api("POST", "/api/login", {
+            user: document.getElementById("login-user").value.trim(),
+            pass: document.getElementById("login-pass").value,
+        });
+        sessionStorage.setItem("adminToken", token);               // 存起來，之後每次呼叫 API 都會帶上
+        document.getElementById("login-pass").value = "";          // 清掉輸入框裡的密碼
+        start();
+    } catch (error) {
+        errorEl.textContent = error.message;                       // 「帳號或密碼錯誤」或「請 60 秒後再試」
     }
-
-    const user = document.getElementById("login-user").value.trim();
-    const pass = document.getElementById("login-pass").value;
-
-    // 把輸入的密碼用同樣的方法算成雜湊值，再和正確的雜湊值比對
-    const passHash = await hashPassword(pass, ADMIN_AUTH.salt, ADMIN_AUTH.iterations);
-    if (user !== ADMIN_AUTH.user || passHash !== ADMIN_AUTH.hash) {
-        recordFailure("login");
-        errorEl.textContent = "帳號或密碼錯誤";                     // 不說是帳號錯還是密碼錯，別人就無法分開猜
-        return;
-    }
-
-    clearFailures("login");
-    sessionStorage.setItem("adminLoginAt", Date.now());            // 記下登入時間
-    document.getElementById("login-pass").value = "";              // 清掉輸入框裡的密碼
-    start();                                                       // 重新判斷要顯示哪個畫面
 });
 
-// 按下「登出」
-document.getElementById("btn-logout").addEventListener("click", () => {
-    sessionStorage.removeItem("adminLoginAt");                     // 移除登入時間
+// 按下「登出」：請伺服器作廢憑證，再清掉自己存的那份
+document.getElementById("btn-logout").addEventListener("click", async () => {
+    try {
+        await api("POST", "/api/logout");
+    } catch {
+        // 伺服器關掉了也沒關係，照樣登出
+    }
+    sessionStorage.removeItem("adminToken");
     location.href = "adminPage.html";                              // 回到沒有 ?id= 的網址
 });
 
@@ -115,7 +74,6 @@ document.getElementById("btn-logout").addEventListener("click", () => {
 const filterBar = document.getElementById("filter-bar");
 
 // 篩選條件改變 → 記住選擇，並重新顯示清單
-// 記在 sessionStorage，從詳細頁按「返回清單」回來時，篩選條件還會在
 filterBar.addEventListener("change", () => {
     sessionStorage.setItem("filterStatus", getChecked("status"));
     sessionStorage.setItem("filterExpiry", getChecked("expiry"));
@@ -127,7 +85,7 @@ function getChecked(name) {
     return filterBar.querySelector(`input[name="${name}"]:checked`).value;
 }
 
-// 把記住的篩選條件選回去（第一次進來沒有記錄，就維持預設的「全部」）
+// 把記住的篩選條件選回去
 function restoreFilters() {
     ["status", "expiry"].forEach(name => {
         const saved = sessionStorage.getItem("filter" + name[0].toUpperCase() + name.slice(1));   // "status" → "filterStatus"
@@ -137,8 +95,13 @@ function restoreFilters() {
 }
 
 async function showList() {
+    let list;
+    try {
+        list = await api("GET", "/api/applications");              // 向伺服器要全部申請（要登入才拿得到）
+    } catch (error) {
+        return handleError(error);
+    }
     show("view-list");
-    const list = await loadAll();
 
     // 待審核的排前面，已處理（核准 / 退件）的排後面
     const pending = list.filter(app => app.status === "pending");
@@ -157,7 +120,7 @@ async function showList() {
     });
 
     const box = document.getElementById("admin-list");
-    box.replaceChildren();                                         // 清空舊的卡片
+    box.replaceChildren();
     if (shown.length === 0) {
         box.innerHTML = '<p class="empty-msg">沒有符合條件的申請</p>';   // 寫死的文字，用 innerHTML 是安全的
     }
@@ -171,8 +134,8 @@ async function showList() {
             date: formatDate(app.eventDate),
             vehicleCount: app.vehicles.length,
         });
-        card.querySelector(".status-badge").classList.add("status-" + app.status);   // 狀態標籤的顏色
-        card.querySelector(".expired-tag").hidden = !isExpired(app);                 // 過期才顯示「已過期」
+        card.querySelector(".status-badge").classList.add("status-" + app.status);
+        card.querySelector(".expired-tag").hidden = !isExpired(app);
         box.appendChild(card);
     });
 }
@@ -180,8 +143,7 @@ async function showList() {
 
 // ===== 畫面 3：詳細資料 =====
 
-// 設定時間軸的某一步：state 是 done / current / locked / rejected
-// 圓圈裡的圖示和顏色，由 CSS 依照這個 class 自動決定
+// 設定時間軸的某一步：state 是 done / current / locked / rejected，圖示和顏色由 CSS 決定
 function setStep(id, state, desc) {
     const step = document.getElementById(id);
     step.className = "tl-step " + state;
@@ -189,11 +151,15 @@ function setStep(id, state, desc) {
 }
 
 async function showDetail() {
-    // 在全部申請中，找出單號和網址相同的那一筆
-    const app = (await loadAll()).find(item => item.id === currentId);
-    if (!app) {
-        alert("找不到這筆申請，可能已被申請人刪除");
-        return location.replace("adminPage.html");                 // 回到清單（replace：不留在「上一頁」紀錄裡）
+    let app;
+    try {
+        app = await api("GET", "/api/applications/" + encodeURIComponent(currentId));
+    } catch (error) {
+        if (error.status === 404) {                                // 找不到 → 回到清單
+            alert(error.message);
+            return location.replace("adminPage.html");
+        }
+        return handleError(error);
     }
     show("view-detail");
 
@@ -203,7 +169,7 @@ async function showDetail() {
         idText: "單號：" + app.id,
         unitApplicant: app.unit + " / " + app.applicant,
         dateCampus: formatDate(app.eventDate) + "（" + getWeekday(app.eventDate) + "）於 " + app.campus,
-        remark: app.remark || "（無）",                             // 沒有備註就顯示（無）
+        remark: app.remark || "（無）",
         vehicleTitle: "車輛清單（" + app.vehicles.length + " 輛）",
     });
 
@@ -216,11 +182,11 @@ async function showDetail() {
         vehicleBox.appendChild(li);
     });
 
-    // ③ 簽名：只有內容是 PNG 圖片格式才顯示，避免顯示被竄改的奇怪內容
+    // ③ 簽名：只有 PNG 圖片格式才顯示
     const img = document.getElementById("detail-signature");
-    const signature = app.signature || "";                         // 沒有簽名欄位時當作空字串，避免出錯
+    const signature = app.signature || "";
     img.hidden = !signature.startsWith("data:image/png;base64,");
-    document.getElementById("no-signature").hidden = !img.hidden;  // 圖片藏起來時，才顯示「（未簽名）」
+    document.getElementById("no-signature").hidden = !img.hidden;
     if (!img.hidden) img.src = signature;
 
     // ④ 簽核進度時間軸
@@ -243,33 +209,21 @@ async function showDetail() {
 
 // ===== 審核：status 是 "approved"（核准）或 "rejected"（退件） =====
 async function review(status) {
-    if (!isLoggedIn()) return start();                             // 登入已過期 → 回到登入畫面
-
-    let note = "";                                                 // 退件原因
-
+    let note = "";
     if (status === "rejected") {
-        note = prompt("請輸入退件原因：");                          // 跳出輸入框
+        note = prompt("請輸入退件原因：");
         if (note === null) return;                                 // 按了「取消」
-        if (!note.trim()) return alert("退件一定要填寫原因");
     } else if (!confirm("確定核准這筆申請？")) {
-        return;                                                    // 核准前再確認一次，按取消就不做
+        return;
     }
 
-    const list = await loadAll();
-    const app = list.find(item => item.id === currentId);
-
-    // 審核前再檢查一次：這筆可能剛好被申請人刪除，或已經在其他分頁審核過了
-    if (!app || app.status !== "pending") {
-        alert("這筆申請已被刪除或已審核過，畫面將更新");
-        return showDetail();
+    try {
+        // 空白的退件原因交給伺服器檢查，會回傳「退件一定要填寫原因」
+        await api("PATCH", "/api/applications/" + encodeURIComponent(currentId), { status, note });
+    } catch (error) {
+        handleError(error);
     }
-
-    // find 找到的 app 就是 list 裡的那個物件本身，所以改 app，list 也一起改了
-    app.status = status;
-    app.reviewedAt = new Date().toISOString();                     // 記錄審核時間
-    app.reviewNote = note.trim();
-    saveAll(list);                                                 // 整份存回 localStorage
-    showDetail();                                                  // 重新顯示最新狀態
+    showDetail();                                                  // 重新抓最新狀態
 }
 
 document.getElementById("btn-approve").addEventListener("click", () => review("approved"));
@@ -278,12 +232,12 @@ document.getElementById("btn-reject").addEventListener("click", () => review("re
 
 // ===== 啟動：決定要顯示哪個畫面 =====
 function start() {
-    if (!isLoggedIn()) return show("view-login");                  // 沒登入（或超過時間）→ 只能看到登入畫面
-    restoreFilters();                                              // 把上次選的篩選條件選回去
+    if (!sessionStorage.getItem("adminToken")) return show("view-login");   // 沒有憑證 → 登入畫面
+    restoreFilters();
     if (currentId) {
-        showDetail();                                              // 網址有 ?id= → 詳細資料
+        showDetail();
     } else {
-        showList();                                                // 沒有 → 申請清單
+        showList();
     }
 }
 

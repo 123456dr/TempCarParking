@@ -288,3 +288,37 @@ body {
     color: var(--text-muted);
     font-size: 11px;
 }
+
+.contact-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+}
+
+body.has-fixed-contact-footer {
+    padding-bottom: var(--contact-footer-height, 0px);
+}
+
+.has-fixed-contact-footer .contact-footer {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 10;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.contact-footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 24px;
+    list-style: none;
+}
+
+.contact-footer a {
+    color: inherit;
+    overflow-wrap: anywhere;
+    text-underline-offset: 3px;
+}

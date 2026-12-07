@@ -44,7 +44,29 @@ async function loadAll() {
             console.warn("讀不到 seed.json：請確認是用 Live Server 開啟網頁，而不是直接雙擊檔案");
         }
     }
-    return list;
+    return list.map(normalizeApp);                                 // 讀到舊格式就轉成新格式（兩層：申請 → 活動）
+}
+
+// 舊格式 → 新格式：以前一筆申請只有一個活動（eventName、eventDate、status 放在最外層）
+// 轉換方式：同一個校區的車放進同一個活動，狀態、審核紀錄照抄（和 server.js 的 normalizeApp 一樣）
+function normalizeApp(app) {
+    if (Array.isArray(app.events)) return app;                     // 已經是新格式 → 不用轉
+    const byCampus = new Map();                                    // 校區 → 這個校區的車
+    (app.vehicles || []).forEach(v => {
+        const campus = v.campus || app.campus || "";
+        if (!byCampus.has(campus)) byCampus.set(campus, []);
+        byCampus.get(campus).push({ plate: v.plate, owner: v.owner, phone: v.phone, entryTime: v.entryTime });
+    });
+    return {
+        id: app.id, applicant: app.applicant, unit: app.unit, email: app.email,
+        remark: app.remark || "", signature: app.signature || "", submittedAt: app.submittedAt,
+        events: [...byCampus].map(([campus, vehicles], i) => ({
+            no: i + 1, eventName: app.eventName, eventDate: app.eventDate, campus,
+            status: app.status, reviewedAt: app.reviewedAt ?? null,
+            reviewNote: app.reviewNote || "", cancelledAt: app.cancelledAt ?? null,
+            vehicles,
+        })),
+    };
 }
 
 
@@ -55,18 +77,36 @@ function saveAll(list) {
 }
 
 
-// 測試用：在 F12 的 Console 輸入 resetData()，再按 F5，就會回到只有 3 筆預設資料的狀態
+// 測試用：在 F12 的 Console 輸入 resetData()，再按 F5，就會重新從 seed.json 載入預設資料
+// （修改 seed.json 之後要這樣做：因為 seedLoaded 記號還在，網頁不會再讀一次 seed.json）
 function resetData() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem("seedLoaded");
-    console.log("已重置，請按 F5 重新整理，會重新載入 3 筆預設資料");
+    localStorage.removeItem("mailLog");                            // 寄信紀錄也一起清掉
+    console.log("已重置，請按 F5 重新整理，會重新從 seed.json 載入預設資料");
 }
 
 
 // ===== 顯示用小工具 =====
 
 // 狀態代碼 → 中文
-const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件" };
+const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件", cancelled: "已取消申請" };
+
+// 把申請攤平成「一個活動一筆」
+// 資料是兩層的：一筆申請 → 好幾個活動；審核、查詢都以活動為單位，攤平後比較好處理
+// 每一筆 = 活動本身的欄位（no、eventName、eventDate、campus、status、vehicles……）
+//        + 這張申請的單號、申請人、單位、Email
+function flattenEvents(apps) {
+    return apps.flatMap(app => app.events.map(ev => ({
+        ...ev,
+        id: app.id, applicant: app.applicant, unit: app.unit, email: app.email,
+    })));
+}
+
+// 活動的代號，例如「UT-261201-01・活動 2」
+function eventLabel(row) {
+    return `${row.id}・活動 ${row.no}`;
+}
 
 // 日期格式：2026-12-05 → 2026/12/05
 function formatDate(value) {
@@ -142,7 +182,7 @@ function todayString() {
 }
 
 // 活動是否已經過了？活動日期比今天早 → 已過期（活動當天還不算過期）
-// 這種「年-月-日」格式的文字，可以直接用 < 比較先後
-function isExpired(app) {
-    return app.eventDate < todayString();
+// 這種「年-月-日」格式的文字，可以直接用 < 比較先後；傳入一個活動（或攤平後的一筆）
+function isExpired(ev) {
+    return ev.eventDate < todayString();
 }

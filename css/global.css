@@ -251,6 +251,7 @@ body {
 .status-pending  { background-color: var(--notice-bg);  color: var(--notice-text); }
 .status-approved { background-color: var(--success-bg); color: var(--success-text); }
 .status-rejected { background-color: var(--danger-bg);  color: var(--danger-text); }
+.status-cancelled { background-color: var(--border);    color: var(--text-muted); }
 
 /* ===== 卡片裡的灰底資訊列表 ===== */
 .info-list {

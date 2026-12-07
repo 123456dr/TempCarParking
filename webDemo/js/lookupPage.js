@@ -1,118 +1,213 @@
 // =================================================================
-// lookupPage.js：查詢頁
+// lookupPage.js：查詢頁（網頁 DEMO 版）
 //
-// 流程：
-//   輸入「車號」+「申請人 Email 或 車主電話後三碼」
-//   → 找出符合的申請 → 顯示成卡片 → 可以刪除
+// 兩種查詢方式：
+//   車主查詢：車號 + 車主電話後三碼 → 只看到有自己這台車的申請，不能撤回
+//   申請人查詢：申請單號 + Email → 列出這個 Email 名下尚未過期的活動，每個活動可以分開撤回
+//
+// 網頁版沒有伺服器：資料從 localStorage 讀（data.js 的 loadAll），寄信用 mail.js 模擬
+// ⚠️ 驗證在瀏覽器裡做，F12 可以繞過，所以只適合展示；部署版的驗證在 server.js
 // =================================================================
 
-const resultBox = document.getElementById("lookup-result");        // 放查詢結果卡片的位置
-const lookupError = document.getElementById("lookup-error");        // 顯示錯誤訊息的位置
+// ===== 1. 分頁切換 =====
+const tabs = {
+    owner: document.getElementById("tab-owner"),
+    applicant: document.getElementById("tab-applicant"),
+};
 
-// 記住上一次查詢用的車號和驗證資訊
-// 刪除時要用它們「再驗證一次」，避免有人用 F12 修改按鈕去刪別人的資料
-let lastPlate = "";
-let lastVerify = "";
-
-
-// 驗證：這筆申請是不是這個人的？是 → true，不是 → false
-function isOwner(app, plate, verify) {
-    // 1. 這筆申請的車輛裡，有沒有這個車號？沒有就不通過
-    const vehicle = app.vehicles.find(v => v.plate === plate);
-    if (!vehicle) return false;
-
-    // 2. 驗證資訊是「剛好 3 個數字」→ 比對這台車的車主電話末三碼
-    //    /^\d{3}$/ 是「規則運算式」：^ 開頭、\d 數字、{3} 剛好 3 個、$ 結尾
-    if (/^\d{3}$/.test(verify)) {
-        const digits = vehicle.phone.replace(/\D/g, "");           // 電話只留數字：0912-345678 → 0912345678
-        return digits.endsWith(verify);                            // 是否以這 3 個數字結尾
+// 切換到指定的分頁：按鈕標成選中、對應的區塊顯示、另一個藏起來
+function switchTab(name) {
+    for (const [key, tab] of Object.entries(tabs)) {
+        const selected = key === name;
+        tab.setAttribute("aria-selected", selected);
+        document.getElementById("panel-" + key).hidden = !selected;
     }
+}
 
-    // 3. 驗證資訊有 @ → 當作 Email，和申請人 Email 比對（不分大小寫）
-    if (verify.includes("@")) {
-        return app.email.toLowerCase() === verify.toLowerCase();
-    }
+tabs.owner.addEventListener("click", () => switchTab("owner"));
+tabs.applicant.addEventListener("click", () => switchTab("applicant"));
 
-    // 4. 兩種格式都不是 → 一律不通過
-    //    （HTML 雖然有格式檢查，但可以用 F12 拿掉；拿掉後送出空白，以前會查到這台車的所有申請）
-    return false;
+
+// 顯示「共找到 N 個活動」（放在結果區最上面）
+// 一張申請可以有好幾個活動，每個活動分開審核，所以結果是「一個活動一張卡片」
+function showCount(box, count) {
+    const p = document.createElement("p");
+    p.className = "result-count";
+    p.textContent = `共找到 ${count} 個活動`;
+    box.appendChild(p);
+}
+
+// 活動日期加上星期，例如 2026/12/18（星期五）
+function dateText(value) {
+    return formatDate(value) + "（" + getWeekday(value) + "）";
 }
 
 
-// 查詢並顯示結果
-// countFailure：查不到時要不要算「錯一次」（刪除後重新整理畫面時不算）
-async function search(countFailure = true) {
-    // 錯太多次 → 先暫停，避免有人把電話後三碼 000～999 一個一個試
-    const wait = lockRemaining("lookup");
+// ===== 2. 車主查詢（只能看） =====
+const ownerForm = document.getElementById("owner-form");
+const ownerResult = document.getElementById("owner-result");
+const ownerError = document.getElementById("owner-error");
+
+ownerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();                                        // 擋住表單預設的重新整理
+    const plate = document.getElementById("owner-plate").value.trim().toUpperCase();
+    const last3 = document.getElementById("owner-last3").value.trim();
+
+    ownerResult.replaceChildren();
+    const wait = lockRemaining("lookup");                          // 錯太多次 → 先暫停，避免一個一個試後三碼
     if (wait > 0) {
-        resultBox.replaceChildren();
-        lookupError.textContent = `嘗試次數過多，請 ${wait} 秒後再試`;
+        ownerError.textContent = `嘗試次數過多，請 ${wait} 秒後再試`;
         return;
     }
 
-    // 讀取輸入框：trim() 去掉前後空白；車號一律轉大寫
-    lastPlate = document.getElementById("lookup-plate").value.trim().toUpperCase();
-    lastVerify = document.getElementById("lookup-verify").value.trim();
+    // 攤平成「一個活動一筆」，只留下「有這台車、而且這台車的車主電話末三碼相符」的活動
+    const found = flattenEvents(await loadAll())
+        .filter(ev => /^\d{3}$/.test(last3) && ev.vehicles.some(v =>
+            v.plate === plate && v.phone.replace(/\D/g, "").endsWith(last3)))
+        .sort((a, b) => a.eventDate.localeCompare(b.eventDate))
+        .map(ev => {
+            const vehicle = ev.vehicles.find(v => v.plate === plate);
+            return { ...ev, plate: vehicle.plate, entryTime: vehicle.entryTime };   // 只放自己這台車的資料
+        });
+    if (found.length === 0) recordFailure("lookup");
+    else clearFailures("lookup");
 
-    const list = await loadAll();                                  // 讀取全部申請
-    const found = list.filter(app => isOwner(app, lastPlate, lastVerify));   // 只留下驗證通過的
+    // 找不到時只顯示同一句話，別人無法試出某台車有沒有申請過
+    ownerError.textContent = found.length ? "" : "查無資料，請確認車號與電話後三碼是否正確。";
+    if (found.length) showCount(ownerResult, found.length);
 
-    resultBox.replaceChildren();                                   // 清空上一次的結果
+    found.forEach(ev => {                                          // 每一筆是一個活動裡的這台車
+        const card = cloneTemplate("owner-template");
+        fillKeys(card, {
+            ...ev,
+            statusText: STATUS_TEXT[ev.status],
+            date: dateText(ev.eventDate),
+            applicantUnit: `${ev.unit}（${ev.applicant}）`,
+            note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
+        });
+        card.querySelector(".status-badge").classList.add("status-" + ev.status);
+        ownerResult.appendChild(card);
+    });
+});
 
-    // 找不到時，不分「車號不存在」或「驗證錯誤」，只顯示同一句話
-    // 這樣別人就無法用試錯的方式，確認某個車號有沒有申請過
-    lookupError.textContent = found.length ? "" : "查無資料，請確認車號與驗證資訊是否正確。";
 
-    // 找不到 → 記錄錯一次；找到 → 錯誤次數歸零
-    if (found.length === 0) {
-        if (countFailure) recordFailure("lookup");
-    } else {
-        clearFailures("lookup");
+// ===== 3. 申請人查詢（可以撤回） =====
+const applicantForm = document.getElementById("applicant-form");
+const applicantResult = document.getElementById("applicant-result");
+const applicantError = document.getElementById("applicant-error");
+const idInput = document.getElementById("applicant-id");
+const emailInput = document.getElementById("applicant-email");
+
+// 記住這次查詢用的單號和 Email：撤回時要一起送給伺服器「再驗證一次」
+let lastSerial = "";
+let lastEmail = "";
+
+// 申請人驗證：單號存在、而且是這個 Email 申請的，才算本人 → 回傳 Email（小寫），不通過回傳 null
+function verifyApplicant(all, serial, email) {
+    const app = all.find(item => item.id === serial);
+    if (!app || !email || app.email.toLowerCase() !== email.toLowerCase()) return null;
+    return app.email.toLowerCase();
+}
+
+async function searchApplicant(countFailure = true) {
+    applicantResult.replaceChildren();
+    const wait = lockRemaining("lookup");
+    if (wait > 0) {
+        applicantError.textContent = `嘗試次數過多，請 ${wait} 秒後再試`;
+        return;
     }
 
-    // 每一筆申請產生一張卡片
-    found.forEach(app => {
-        const card = cloneTemplate("result-template");
-        const vehicle = app.vehicles.find(v => v.plate === lastPlate);   // 這次查的是哪一台車
+    const all = await loadAll();
+    const email = verifyApplicant(all, lastSerial, lastEmail);
+    if (!email) {
+        if (countFailure) recordFailure("lookup");
+        applicantError.textContent = "查無資料，請確認申請單號與 Email 是否正確。";
+        return;
+    }
+    clearFailures("lookup");
 
-        // 把資料填進卡片裡 data-key 的位置
+    // 同一個 Email 名下、還沒過期的活動，依活動日期排序（一個活動一筆）
+    const list = flattenEvents(all)
+        .filter(ev => ev.email.toLowerCase() === email && !isExpired(ev))
+        .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+    applicantError.textContent = list.length ? "" : "目前沒有尚未過期的申請。";
+    if (list.length) showCount(applicantResult, list.length);
+
+    list.forEach(ev => {                                           // 每一筆是一個活動
+        const card = cloneTemplate("applicant-template");
         fillKeys(card, {
-            ...app,                                                // 先放入這筆申請的全部資料
-            idText: "單號 " + app.id,                               // 再補上顯示用的文字
-            applicantUnit: `${app.applicant}（${app.unit}）`,
-            date: formatDate(app.eventDate) + "（" + getWeekday(app.eventDate) + "）",
-            entryTime: vehicle.entryTime,
-            status: STATUS_TEXT[app.status],
-            reviewNote: app.reviewNote ? "退件原因：" + app.reviewNote : "",
+            ...ev,
+            idText: `單號 ${ev.id}・活動 ${ev.no}`,
+            statusText: STATUS_TEXT[ev.status],
+            applicantUnit: `${ev.applicant}（${ev.unit}）`,
+            date: dateText(ev.eventDate),
+            vehicleText: ev.vehicles.map(v => `${v.plate}（${v.entryTime} 進入）`).join("、"),
+            note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
         });
+        card.querySelector(".status-badge").classList.add("status-" + ev.status);
 
-        card.querySelector(".status-badge").classList.add("status-" + app.status);   // 狀態標籤的顏色
-        card.querySelector(".btn-delete").dataset.id = app.id;    // 刪除鈕記住自己是哪一筆
-        resultBox.appendChild(card);
+        // 待審核、已核准才可以撤回；已退件、已取消的不顯示按鈕
+        const cancelBtn = card.querySelector(".btn-cancel");
+        cancelBtn.hidden = !["pending", "approved"].includes(ev.status);
+        cancelBtn.dataset.id = ev.id;                              // 撤回鈕記住自己是哪張申請的第幾個活動
+        cancelBtn.dataset.no = ev.no;
+        applicantResult.appendChild(card);
     });
 }
 
+applicantForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    lastSerial = idInput.value.trim().toUpperCase();
+    lastEmail = emailInput.value.trim();
+    searchApplicant();
+});
 
-// 按下「查詢登記」
-document.getElementById("lookup-form").addEventListener("submit", (event) => {
-    event.preventDefault();                                        // 表單預設會重新整理頁面，先擋下來
-    search();
+// 撤回：按鈕是 JS 產生的 → 監聽外層（事件委派）
+applicantResult.addEventListener("click", async (event) => {
+    const btn = event.target.closest(".btn-cancel");
+    if (!btn) return;
+    if (!confirm(`確定要撤回活動 ${btn.dataset.no} 嗎？撤回後無法恢復，系統會通知管理員；同一張申請的其他活動不受影響。`)) return;
+
+    // 撤回前再驗證一次：這個活動要是「這個 Email 的」、還沒過期、而且是待審核或已核准
+    const all = await loadAll();
+    const email = verifyApplicant(all, lastSerial, lastEmail);
+    const app = all.find(item => item.id === btn.dataset.id);
+    const ev = app && app.events.find(item => item.no === Number(btn.dataset.no));   // 這張申請的第幾個活動
+    if (!email || !ev || app.email.toLowerCase() !== email || isExpired(ev)
+        || !["pending", "approved"].includes(ev.status)) {
+        alert("無法撤回：驗證資訊不符，或這筆申請已無法撤回");
+        return searchApplicant(false);
+    }
+
+    // 不刪除資料：這個活動的狀態改成「已取消申請」，記下撤回時間（同一張申請的其他活動不變）
+    // ev 就是 all 裡面那個物件本身，所以改 ev，all 也一起改了
+    const before = STATUS_LABEL[ev.status];
+    ev.status = "cancelled";
+    ev.cancelledAt = new Date().toISOString();
+    saveAll(all);
+
+    // 模擬寄信：通知管理員，也寄一封確認信給申請人（mail.js）
+    const subject = `（單號 ${app.id}・活動 ${ev.no}）`;
+    sendMail("cancelled", [ADMIN_EMAIL], `【臨時停車申請】申請人撤回活動${subject}`, [
+        "管理員您好：",
+        `申請人 ${app.applicant}（${app.email}）已撤回以下活動，撤回前的狀態是「${before}」。`,
+        "",
+        ...appSummary(app, [ev]),
+    ]);
+    sendMail("cancelled", [app.email], `【臨時停車申請】已撤回您的活動${subject}`, [
+        `${app.applicant} 您好：`,
+        "您已撤回以下活動，管理員也已收到通知。資料會保留在系統中，狀態為「已取消申請」；同一張申請的其他活動不受影響。",
+        "",
+        ...appSummary(app, [ev]),
+    ]);
+
+    searchApplicant(false);                                        // 重新查詢，狀態會變成「已取消申請」
 });
 
 
-// 按下「刪除這筆登記」
-// 刪除鈕是 JS 產生的，所以監聽外層的 resultBox，再判斷點到的是不是刪除鈕（事件委派）
-resultBox.addEventListener("click", async (event) => {
-    const btn = event.target.closest(".btn-delete");
-    if (!btn) return;                                              // 點到的不是刪除鈕就不處理
-    if (!confirm("確定要刪除這筆登記嗎？刪除後無法復原。")) return;
-
-    const list = await loadAll();
-
-    // 留下「不是要刪的那筆」的資料 = 刪掉那一筆
-    // 而且要同時通過驗證才會被刪：就算有人用 F12 改了按鈕上的單號，也刪不到別人的資料
-    const kept = list.filter(app => !(app.id === btn.dataset.id && isOwner(app, lastPlate, lastVerify)));
-
-    saveAll(kept);
-    search(false);                                                 // 重新查詢，畫面會更新（這次查不到不算錯誤）
-});
+// ===== 4. 從送出完成頁過來：網址 ?tab=applicant&id=單號 → 直接打開申請人查詢並帶入單號 =====
+const params = new URLSearchParams(location.search);
+if (params.get("tab") === "applicant") {
+    switchTab("applicant");
+    idInput.value = params.get("id") || "";
+}

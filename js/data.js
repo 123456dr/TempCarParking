@@ -41,7 +41,23 @@ async function api(method, url, body) {
 // ===== 顯示用小工具（和網頁 DEMO 版一樣） =====
 
 // 狀態代碼 → 中文
-const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件" };
+const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件", cancelled: "已取消申請" };
+
+// 把申請攤平成「一個活動一筆」
+// 資料是兩層的：一筆申請 → 好幾個活動；審核、查詢都以活動為單位，攤平後比較好處理
+// 每一筆 = 活動本身的欄位（no、eventName、eventDate、campus、status、vehicles……）
+//        + 這張申請的單號、申請人、單位、Email
+function flattenEvents(apps) {
+    return apps.flatMap(app => app.events.map(ev => ({
+        ...ev,
+        id: app.id, applicant: app.applicant, unit: app.unit, email: app.email,
+    })));
+}
+
+// 活動的代號，例如「UT-261201-01・活動 2」
+function eventLabel(row) {
+    return `${row.id}・活動 ${row.no}`;
+}
 
 // 日期格式：2026-12-05 → 2026/12/05
 function formatDate(value) {
@@ -80,7 +96,7 @@ function todayString() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-// 活動日期比今天早 → 已過期（活動當天不算）
-function isExpired(app) {
-    return app.eventDate < todayString();
+// 活動日期比今天早 → 已過期（活動當天不算）；傳入一個活動（或攤平後的一筆）
+function isExpired(ev) {
+    return ev.eventDate < todayString();
 }

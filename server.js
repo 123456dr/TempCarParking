@@ -1,9 +1,9 @@
 // =================================================================
 // server.js：部署 DEMO 版的小型伺服器（只用 Node.js 內建功能，不需要 npm install）
 //
-// 啟動方式：在專案資料夾打開終端機，輸入
-//     node server.js
-// 然後用瀏覽器開啟 http://localhost:3000
+// 啟動方式：
+//   自己電腦：在專案資料夾打開終端機，輸入 node server.js，再用瀏覽器開啟 http://localhost:3000
+//   Synology NAS：用 Container Manager 匯入 docker-compose.yml，之後會一直在背景執行（NAS 重開機也會自動啟動）
 //
 // 這支程式做三件事：
 //   1. 把 html / css / js 等網頁檔案傳給瀏覽器（取代 Live Server）

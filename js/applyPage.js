@@ -113,7 +113,7 @@ function addVehicle(eventCard) {
     return card;
 }
 
-// 重新整理所有卡片：編號、星期、車輛的日期、刪除鈕、新增鈕
+// 重新整理所有卡片：編號、星期、車輛數、刪除鈕、新增鈕
 function updateCards() {
     const events = eventList.querySelectorAll(".event-card");
     events.forEach((eventCard, i) => {
@@ -121,12 +121,12 @@ function updateCards() {
         eventCard.querySelector(".btn-remove-event").hidden = events.length === 1;   // 只剩一個活動時不能刪
 
         const date = eventCard.querySelector(".event-date").value;
-        eventCard.querySelector(".event-weekday").value = weekdayText(date);
+        eventCard.querySelector(".event-weekday").textContent = weekdayText(date);   // 日期旁邊的小字：星期幾
 
         const vehicles = eventCard.querySelectorAll(".vehicle-card");
+        eventCard.querySelector(".vehicle-count").textContent = `（${vehicles.length} 台）`;
         vehicles.forEach((vehicleCard, j) => {
-            vehicleCard.querySelector(".vehicle-title").textContent = "車輛 " + (j + 1);
-            vehicleCard.querySelector(".vehicle-date").value = formatDate(date);   // 自動帶入這個活動的日期
+            vehicleCard.querySelector(".vehicle-no").textContent = j + 1;   // 左邊的圓形編號
             vehicleCard.querySelector(".btn-remove-vehicle").hidden = vehicles.length === 1;   // 只剩一台時不能刪
         });
         eventCard.querySelector(".btn-add-vehicle").hidden = vehicles.length >= MAX_VEHICLES;
@@ -169,7 +169,7 @@ eventList.addEventListener("click", (event) => {
     }
 });
 
-// 活動日期改了 → 星期、這個活動裡車輛卡的日期跟著改
+// 活動日期改了 → 日期旁邊的星期跟著改
 eventList.addEventListener("change", (event) => {
     if (event.target.classList.contains("event-date")) updateCards();
 });
@@ -413,7 +413,7 @@ function saveEdit(row, auto = false) {
     }
 
     source.value = input.value;                                    // ① 寫回第 1、2 步
-    updateCards();                                                 //    日期改了 → 星期、車輛日期跟著改
+    updateCards();                                                 //    日期改了 → 星期跟著改
 
     Object.assign(applyData, Object.fromEntries(new FormData(form)));   // ② 重新收集
     applyData.events = collectEvents();

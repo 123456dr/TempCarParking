@@ -60,11 +60,11 @@
 
         <section class="step" id="step-2">
             <h2 class="step-title">活動與車輛</h2>
-            <p class="step-hint">同一個活動的車輛填在同一張活動卡裡；不同日期、不同活動或不同校區，請按「新增另一個活動」。每個活動會分開審核。</p>
+            <p class="step-hint">同一個活動的車填在同一張卡；日期或校區不同，請「新增另一個活動」。每個活動分開審核。</p>
             <form id="form-step2">
                 <div id="event-list"></div>
 
-                <button type="button" class="btn-add" id="add-event"><i class="ph ph-calendar-plus"></i> 新增另一個活動</button>
+                <button type="button" class="btn-add" id="add-event"><i class="ph ph-plus"></i> 新增另一個活動</button>
                 <p class="error-msg" id="vehicle-error"></p>
 
                 <div class="form-actions">
@@ -188,70 +188,62 @@
     <!-- 一張活動卡 = 一個活動（名稱、日期、校區）+ 裡面的好幾台車 -->
     <template id="event-template">
         <div class="card event-card">
-            <div class="card-header">
+            <div class="event-header">
                 <h3 class="event-title">活動 1</h3>
                 <button type="button" class="btn-remove btn-remove-event" aria-label="刪除這個活動"><i class="ph ph-trash"></i></button>
             </div>
 
-            <div class="form-group">
-                <label data-for="event-name">活動名稱</label>
-                <input type="text" class="event-name" data-field="event-name" placeholder="請輸入活動名稱" required>
-            </div>
-
-            <div class="form-group">
-                <label data-for="event-date">活動日期</label>
-                <div class="date-row">
+            <!-- 活動資料：名稱佔一整行，日期和校區並排 -->
+            <div class="event-fields">
+                <div class="form-group full">
+                    <label data-for="event-name">活動名稱</label>
+                    <input type="text" class="event-name" data-field="event-name" placeholder="例如：系學會迎新" required>
+                </div>
+                <div class="form-group">
+                    <label data-for="event-date">活動日期 <span class="event-weekday"></span></label>
                     <input type="date" class="event-date" data-field="event-date" required>
-                    <input type="text" class="event-weekday" data-field="event-weekday" placeholder="星期()" readonly>
+                </div>
+                <div class="form-group">
+                    <label data-for="event-campus">停車校區</label>
+                    <select class="event-campus" data-field="event-campus" required>
+                        <option value="">請選擇</option>
+                        <option value="博愛校區">博愛校區</option>
+                        <option value="天母校區">天母校區</option>
+                    </select>
                 </div>
             </div>
 
-            <div class="form-group">
-                <label data-for="event-campus">停車校區</label>
-                <select class="event-campus" data-field="event-campus" required>
-                    <option value="">請選擇停車校區</option>
-                    <option value="博愛校區">博愛校區</option>
-                    <option value="天母校區">天母校區</option>
-                </select>
-            </div>
-
+            <p class="vehicle-heading">車輛 <span class="vehicle-count"></span></p>
             <div class="vehicle-list"></div>
-            <button type="button" class="btn-add-vehicle"><i class="ph ph-plus"></i> 在這個活動新增車輛</button>
+            <button type="button" class="btn-add-vehicle"><i class="ph ph-plus"></i> 新增車輛</button>
         </div>
     </template>
 
-    <!-- 車輛卡片的「模具」：放在活動卡的 .vehicle-list 裡 -->
+    <!-- 車輛的「模具」：放在活動卡的 .vehicle-list 裡；左邊編號、中間四個欄位、右邊刪除 -->
     <template id="vehicle-template">
         <div class="vehicle-card">
-            <div class="card-header">
-                <h4 class="vehicle-title">車輛 1</h4>
-                <button type="button" class="btn-remove btn-remove-vehicle" aria-label="刪除這台車輛"><i class="ph ph-trash"></i></button>
-            </div>
-
-            <div class="form-group">
-                <label data-for="vehicle-plate">車號</label>
-                <input type="text" class="vehicle-plate" data-field="vehicle-plate" data-plate placeholder="ABC-1234" autocapitalize="characters"
-                       pattern="[A-Za-z0-9]{2,4}-[A-Za-z0-9]{2,4}" title="格式範例：ABC-1234" required>
-            </div>
-
-            <div class="form-group">
-                <label data-for="vehicle-owner">車主姓名</label>
-                <input type="text" class="vehicle-owner" data-field="vehicle-owner" placeholder="請輸入車主姓名" required>
-            </div>
-
-            <div class="form-group">
-                <label data-for="vehicle-phone">車主連絡電話</label>
-                <input type="tel" class="vehicle-phone" data-field="vehicle-phone" placeholder="09xx-xxxxxx" inputmode="numeric"
-                       pattern="09[0-9]{2}-?[0-9]{6}" title="格式範例：0912-345678" required>
-            </div>
-
-            <div class="form-group">
-                <label data-for="vehicle-time">進入校區時間</label>
-                <div class="date-row">
+            <span class="vehicle-no">1</span>
+            <div class="vehicle-fields">
+                <div class="form-group">
+                    <label data-for="vehicle-plate">車號</label>
+                    <input type="text" class="vehicle-plate" data-field="vehicle-plate" data-plate placeholder="ABC-1234" autocapitalize="characters"
+                           pattern="[A-Za-z0-9]{2,4}-[A-Za-z0-9]{2,4}" title="格式範例：ABC-1234" required>
+                </div>
+                <div class="form-group">
+                    <label data-for="vehicle-owner">車主姓名</label>
+                    <input type="text" class="vehicle-owner" data-field="vehicle-owner" placeholder="車主姓名" required>
+                </div>
+                <div class="form-group">
+                    <label data-for="vehicle-phone">車主電話</label>
+                    <input type="tel" class="vehicle-phone" data-field="vehicle-phone" placeholder="09xx-xxxxxx" inputmode="numeric"
+                           pattern="09[0-9]{2}-?[0-9]{6}" title="格式範例：0912-345678" required>
+                </div>
+                <div class="form-group">
+                    <label data-for="vehicle-time">進入時間</label>
                     <input type="time" class="vehicle-time" data-field="vehicle-time" required>
-                    <input type="text" class="vehicle-date" data-field="vehicle-date" placeholder="自動帶入活動日期" readonly>
                 </div>
             </div>
+            <button type="button" class="btn-remove btn-remove-vehicle" aria-label="刪除這台車輛"><i class="ph ph-x"></i></button>
         </div>
     </template>
 

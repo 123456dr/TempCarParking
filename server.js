@@ -17,7 +17,7 @@ const path = require("path");                                      // 組合檔�
 const crypto = require("crypto");                                  // 產生亂數、比對密碼
 
 const ROOT = __dirname;                                            // 這支程式所在的資料夾 = 專案資料夾
-const DATA_FILE = path.join(ROOT, "data", "applications.json");    // 申請資料存在這裡
+const DATA_FILE = path.join(ROOT, "assets/data", "applications.json");    // 申請資料存在這裡
 const SEED_FILE = path.join(ROOT, "assets", "data", "seed.json");  // 3 筆預設示範資料
 
 

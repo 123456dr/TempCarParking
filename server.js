@@ -8,7 +8,7 @@
 // 這支程式做三件事：
 //   1. 把 html / css / js 等網頁檔案傳給瀏覽器（取代 Live Server）
 //   2. 從 .env 讀取管理員帳密，登入檢查在這裡做（瀏覽器看不到密碼）
-//   3. 把申請資料讀寫到 data/applications.json（取代 localStorage）
+//   3. 把申請資料讀寫到 assets/data/seed.json（取代 localStorage；全部資料只有這一份）
 // =================================================================
 
 const http = require("http");                                      // 建立網站伺服器
@@ -17,8 +17,8 @@ const path = require("path");                                      // 組合檔�
 const crypto = require("crypto");                                  // 產生亂數、比對密碼
 
 const ROOT = __dirname;                                            // 這支程式所在的資料夾 = 專案資料夾
-const DATA_FILE = path.join(ROOT, "data", "applications.json");          // 申請資料存在這裡（data/ 不在公開清單，網址讀不到）
-const SEED_FILE = path.join(ROOT, "assets", "data", "seed.json");  // 3 筆預設示範資料
+const DATA_FILE = path.join(ROOT, "assets", "data", "seed.json");  // 全部申請資料只有這一份：預設資料 + 之後送出的申請
+const MAIL_FILE = path.join(ROOT, "data", "mail-log.json");       // 模擬寄信的紀錄（不會真的寄出）
 
 
 // ===== 1. 讀取 .env =====
@@ -42,26 +42,30 @@ loadEnv();
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_USER = process.env.ADMIN_USER;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@example.com";   // 管理員收通知的信箱（模擬）
 
 if (!ADMIN_USER || !ADMIN_PASSWORD) {
     console.error("找不到管理員帳密：請把 .env.example 複製一份改名為 .env，並填入 ADMIN_USER 和 ADMIN_PASSWORD");
     process.exit(1);
 }
 
+// node server.js --reset：清掉寄信紀錄（data/mail-log.json）
+// 申請資料就是 seed.json 本身，要改資料直接編輯 seed.json，存檔後重新整理網頁就會看到
+if (process.argv.includes("--reset")) {
+    if (fs.existsSync(MAIL_FILE)) fs.unlinkSync(MAIL_FILE);
+    console.log("已清除寄信紀錄");
+}
+
 
 // ===== 2. 讀寫申請資料 =====
 
-// 讀取全部申請；第一次啟動還沒有資料檔時，先複製一份 seed.json 當作初始資料
+// 讀取全部申請（直接讀 assets/data/seed.json）
 function readData() {
-    if (!fs.existsSync(DATA_FILE)) {
-        fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-        fs.copyFileSync(SEED_FILE, DATA_FILE);
-        console.log("已建立 data/applications.json（內含 3 筆預設資料）");
-    }
+    if (!fs.existsSync(DATA_FILE)) return [];                      // 檔案不存在 → 當作沒有資料
     try {
-        return JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+        return JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));     // 每次都重新讀檔：手動改 seed.json 後馬上生效
     } catch {
-        console.error("data/applications.json 格式錯誤，暫時當作沒有資料");
+        console.error("assets/data/seed.json 格式錯誤（可能少了逗號或括號），暫時當作沒有資料");
         return [];
     }
 }
@@ -69,6 +73,53 @@ function readData() {
 // 存回全部申請（null, 4 = 排版成好讀的格式，打開檔案就看得懂）
 function writeData(list) {
     fs.writeFileSync(DATA_FILE, JSON.stringify(list, null, 4), "utf8");
+}
+
+// 今天的日期，格式和 eventDate 一樣，例如 2026-12-07（用電腦本地時間）
+function todayString() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+
+// ===== 模擬寄信：不會真的寄出，而是把每一封信記錄到 data/mail-log.json =====
+
+const STATUS_LABEL = { pending: "待審核", approved: "已核准", rejected: "已退件", cancelled: "已取消申請" };
+
+// 信件裡的申請摘要（每一行是陣列的一個元素，存成 JSON 時比較好讀）
+function appSummary(app) {
+    return [
+        `申請單號：${app.id}`,
+        `申請狀態：${STATUS_LABEL[app.status]}`,
+        `申請人：${app.applicant}（${app.unit}）`,
+        `活動名稱：${app.eventName}`,
+        `活動日期：${app.eventDate}`,
+        `停車校區：${app.campus}`,
+        "車輛：",
+        ...app.vehicles.map(v => `  ${v.plate}　車主 ${v.owner}　${v.entryTime} 進入`),
+    ];
+}
+
+// 寄一封信 = 在 mail-log.json 加一筆紀錄，並在終端機印出一行
+function sendMail(type, to, subject, lines) {
+    let mails = [];
+    try {
+        mails = JSON.parse(fs.readFileSync(MAIL_FILE, "utf8"));
+    } catch {
+        mails = [];                                                // 還沒有紀錄檔，或格式壞掉 → 從空的開始
+    }
+    mails.push({
+        id: "MAIL-" + String(mails.length + 1).padStart(4, "0"),
+        sentAt: new Date().toISOString(),
+        type,                                                      // submitted / cancelled / approved / rejected
+        to,                                                        // 收件人（陣列）
+        subject,
+        body: lines,
+    });
+    fs.mkdirSync(path.dirname(MAIL_FILE), { recursive: true });
+    fs.writeFileSync(MAIL_FILE, JSON.stringify(mails, null, 4), "utf8");
+    console.log(`[模擬寄信] ${to.join(", ")}：${subject}`);
 }
 
 
@@ -200,13 +251,31 @@ function generateId(list) {
     return prefix + "-" + pad(Math.max(0, ...used) + 1);
 }
 
-// 查詢驗證：這筆申請是不是這個人的？（車號 + Email 或 車主電話後三碼）
-function isOwner(app, plate, verify) {
-    const vehicle = app.vehicles.find(v => v.plate === plate);
-    if (!vehicle) return false;
-    if (/^\d{3}$/.test(verify)) return vehicle.phone.replace(/\D/g, "").endsWith(verify);
-    if (verify.includes("@")) return app.email.toLowerCase() === verify.toLowerCase();
-    return false;
+// 車主查詢：車號 + 車主電話後三碼 → 只找「有這台車、而且這台車的電話末三碼相符」的申請
+function findByOwner(list, plate, last3) {
+    if (!/^\d{3}$/.test(last3)) return [];
+    return list.filter(app => app.vehicles.some(v =>
+        v.plate === plate && v.phone.replace(/\D/g, "").endsWith(last3)));   // 電話只留數字再比對末三碼
+}
+
+// 申請人驗證：申請單號 + Email → 單號存在、而且是這個 Email 申請的，才算本人
+// 通過 → 回傳 Email（小寫）；不通過 → null
+function verifyApplicant(list, id, email) {
+    const app = list.find(item => item.id === id);
+    if (!app || !email || app.email.toLowerCase() !== email.toLowerCase()) return null;
+    return app.email.toLowerCase();
+}
+
+// 重複申請檢查：同一台車、同一天、同一個校區，已經有一筆「沒被退件」的申請 → 擋下
+// 允許：同一個申請人申請兩個校區、同一台車在不同校區或不同日期
+function findDuplicate(list, app) {
+    for (const old of list) {
+        if (old.status === "rejected" || old.status === "cancelled") continue;   // 被退件、已取消的可以重新申請
+        if (old.eventDate !== app.eventDate || old.campus !== app.campus) continue;
+        const same = app.vehicles.find(v => old.vehicles.some(o => o.plate === v.plate));
+        if (same) return `車號 ${same.plate} 在 ${app.eventDate} 已經登記過${app.campus}，不需要重複申請`;
+    }
+    return null;
 }
 
 
@@ -247,7 +316,7 @@ function readBody(req) {
 async function handleApi(req, res, pathname) {
     const ip = req.socket.remoteAddress;
     let body = {};
-    if (["POST", "PATCH", "DELETE"].includes(req.method)) {
+    if (["POST", "PATCH"].includes(req.method)) {
         try {
             body = await readBody(req);
         } catch {
@@ -258,6 +327,8 @@ async function handleApi(req, res, pathname) {
     // 網址裡的單號，例如 /api/applications/UT-261120-01 → "UT-261120-01"
     const idMatch = pathname.match(/^\/api\/applications\/([A-Za-z0-9-]+)$/);
     const id = idMatch ? idMatch[1] : null;
+    const cancelMatch = pathname.match(/^\/api\/applications\/([A-Za-z0-9-]+)\/cancel$/);   // 撤回：/api/applications/單號/cancel
+    const cancelId = cancelMatch ? cancelMatch[1] : null;
 
     // ---- 管理員登入 ----
     if (req.method === "POST" && pathname === "/api/login") {
@@ -287,6 +358,9 @@ async function handleApi(req, res, pathname) {
         if (typeof app === "string") return sendJson(res, 400, { message: app });
 
         const list = readData();
+        const duplicate = findDuplicate(list, app);
+        if (duplicate) return sendJson(res, 409, { message: duplicate });
+
         const record = {
             id: generateId(list),
             status: "pending",
@@ -301,43 +375,105 @@ async function handleApi(req, res, pathname) {
             eventDate: record.eventDate, email: record.email, eventName: record.eventName, campus: record.campus,
             vehicles: record.vehicles, remark: record.remark, signature: record.signature,
             submittedAt: record.submittedAt, reviewedAt: record.reviewedAt, reviewNote: record.reviewNote,
+            cancelledAt: null,
         };
         list.push(ordered);
         writeData(list);
+
+        // 寄確認信給申請人：附上申請單號（之後查詢、撤回都要用）
+        sendMail("submitted", [ordered.email], `【臨時停車申請】已收到您的申請（單號 ${ordered.id}）`, [
+            `${ordered.applicant} 您好：`,
+            "我們已收到您的臨時停車申請，請保存申請單號，之後查詢或撤回申請都需要用到。",
+            "",
+            ...appSummary(ordered),
+            "",
+            "查詢或撤回：到「查詢我的登記 → 申請人查詢」，輸入申請單號與這個 Email。",
+        ]);
         return sendJson(res, 201, { id: ordered.id });
     }
 
-    // ---- 查詢我的登記（需要車號 + 驗證資訊） ----
-    if (req.method === "POST" && pathname === "/api/lookup") {
+    // ---- 車主查詢：車號 + 車主電話後三碼（只看得到有自己這台車的申請，不能撤回） ----
+    if (req.method === "POST" && pathname === "/api/lookup/owner") {
         const key = "lookup:" + ip;
         const wait = lockRemaining(key);
         if (wait > 0) return sendJson(res, 429, { message: `嘗試次數過多，請 ${wait} 秒後再試` });
 
         const plate = String(body.plate || "").trim().toUpperCase();
-        const verify = String(body.verify || "").trim();
-        const found = readData().filter(app => isOwner(app, plate, verify));
-        if (found.length === 0) {
-            recordFailure(key);
-        } else {
-            failures.delete(key);
-        }
+        const last3 = String(body.last3 || "").trim();
+        const found = findByOwner(readData(), plate, last3);
+        if (found.length === 0) recordFailure(key);
+        else failures.delete(key);
 
-        // 只回傳查詢頁需要的欄位，Email、電話、簽名都不傳出去
-        return sendJson(res, 200, found.reverse().map(app => ({
-            id: app.id, status: app.status, eventName: app.eventName, eventDate: app.eventDate,
-            campus: app.campus, applicant: app.applicant, unit: app.unit, reviewNote: app.reviewNote,
-            entryTime: app.vehicles.find(v => v.plate === plate).entryTime,
-        })));
+        found.sort((a, b) => a.eventDate.localeCompare(b.eventDate));   // 依活動日期排序
+        // 車主不是申請人：不給單號（拿不到單號就不能撤回）、只給「自己這台車」的資料
+        return sendJson(res, 200, found.map(app => {
+            const vehicle = app.vehicles.find(v => v.plate === plate);
+            return {
+                status: app.status, eventName: app.eventName, eventDate: app.eventDate, campus: app.campus,
+                applicant: app.applicant, unit: app.unit, reviewNote: app.reviewNote,
+                plate: vehicle.plate, entryTime: vehicle.entryTime,
+            };
+        }));
     }
 
-    // ---- 刪除登記（申請人自己，需要再驗證一次） ----
-    if (req.method === "DELETE" && id) {
-        const plate = String(body.plate || "").trim().toUpperCase();
-        const verify = String(body.verify || "").trim();
+    // ---- 申請人查詢：申請單號 + Email → 這個 Email 名下「尚未過期」的全部申請 ----
+    if (req.method === "POST" && pathname === "/api/lookup/applicant") {
+        const key = "lookup:" + ip;
+        const wait = lockRemaining(key);
+        if (wait > 0) return sendJson(res, 429, { message: `嘗試次數過多，請 ${wait} 秒後再試` });
+
         const list = readData();
-        const target = list.find(app => app.id === id);
-        if (!target || !isOwner(target, plate, verify)) return sendJson(res, 403, { message: "無法刪除：驗證資訊不符" });
-        writeData(list.filter(app => app.id !== id));
+        const email = verifyApplicant(list, String(body.id || "").trim().toUpperCase(), String(body.email || "").trim());
+        if (!email) {
+            recordFailure(key);
+            return sendJson(res, 200, { verified: false });
+        }
+        failures.delete(key);
+
+        const today = todayString();
+        const mine = list
+            .filter(app => app.email.toLowerCase() === email && app.eventDate >= today)   // 同一個 Email、還沒過期
+            .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+        return sendJson(res, 200, {
+            verified: true,
+            applications: mine.map(app => ({
+                id: app.id, status: app.status, eventName: app.eventName, eventDate: app.eventDate,
+                campus: app.campus, applicant: app.applicant, unit: app.unit, reviewNote: app.reviewNote,
+                vehicles: app.vehicles.map(v => ({ plate: v.plate, entryTime: v.entryTime })),
+            })),
+        });
+    }
+
+    // ---- 撤回申請（申請人）：不刪除資料，狀態改成「已取消申請」，並通知管理員 ----
+    if (req.method === "POST" && cancelId) {
+        const list = readData();
+        const email = verifyApplicant(list, String(body.serial || "").trim().toUpperCase(), String(body.email || "").trim());
+        const app = list.find(item => item.id === cancelId);
+        if (!email || !app || app.email.toLowerCase() !== email) {
+            return sendJson(res, 403, { message: "無法撤回：驗證資訊不符" });
+        }
+        if (app.eventDate < todayString()) return sendJson(res, 409, { message: "活動日期已過，無法撤回" });
+        if (!["pending", "approved"].includes(app.status)) {
+            return sendJson(res, 409, { message: `這筆申請目前是「${STATUS_LABEL[app.status]}」，無法撤回` });
+        }
+
+        const before = STATUS_LABEL[app.status];
+        app.status = "cancelled";
+        app.cancelledAt = new Date().toISOString();
+        writeData(list);
+
+        sendMail("cancelled", [ADMIN_EMAIL], `【臨時停車申請】申請人撤回申請（單號 ${app.id}）`, [
+            "管理員您好：",
+            `申請人 ${app.applicant}（${app.email}）已撤回以下申請，撤回前的狀態是「${before}」。`,
+            "",
+            ...appSummary(app),
+        ]);
+        sendMail("cancelled", [app.email], `【臨時停車申請】已撤回您的申請（單號 ${app.id}）`, [
+            `${app.applicant} 您好：`,
+            "您的申請已撤回，管理員也已收到通知。資料會保留在系統中，狀態為「已取消申請」。",
+            "",
+            ...appSummary(app),
+        ]);
         return sendJson(res, 200, { ok: true });
     }
 
@@ -352,7 +488,7 @@ async function handleApi(req, res, pathname) {
     // 單筆申請
     if (req.method === "GET" && id) {
         const app = readData().find(item => item.id === id);
-        return app ? sendJson(res, 200, app) : sendJson(res, 404, { message: "找不到這筆申請，可能已被申請人刪除" });
+        return app ? sendJson(res, 200, app) : sendJson(res, 404, { message: "找不到這筆申請，可能單號有誤" });
     }
 
     // 審核：核准或退件
@@ -364,13 +500,24 @@ async function handleApi(req, res, pathname) {
 
         const list = readData();
         const app = list.find(item => item.id === id);
-        if (!app) return sendJson(res, 404, { message: "找不到這筆申請，可能已被申請人刪除" });
+        if (!app) return sendJson(res, 404, { message: "找不到這筆申請，可能單號有誤" });
         if (app.status !== "pending") return sendJson(res, 409, { message: "這筆申請已經審核過了" });
 
         app.status = status;
         app.reviewedAt = new Date().toISOString();
         app.reviewNote = note;
         writeData(list);
+
+        // 審核結果同時寄給申請人和管理員（管理員留存紀錄）
+        const approved = status === "approved";
+        sendMail(status, [app.email, ADMIN_EMAIL], `【臨時停車申請】申請${approved ? "已核准" : "已退件"}（單號 ${app.id}）`, [
+            `${app.applicant} 您好：`,
+            approved ? "您的臨時停車申請已審核通過，活動當日請依登記的時間進入校區。" : `您的臨時停車申請已退件，原因：${note}`,
+            "",
+            ...appSummary(app),
+            "",
+            "（此信同時寄給管理員留存）",
+        ]);
         return sendJson(res, 200, app);
     }
 
@@ -394,13 +541,26 @@ const MIME = {
     ".pdf": "application/pdf",
 };
 
+// 是不是申請資料檔？用檔案「真正的路徑」比對，而且不分大小寫
+// （Windows 的檔名不分大小寫：/assets/data/SEED.JSON 也會讀到同一個檔案，只用 === 比對會被繞過）
+function isDataFile(filePath) {
+    try {
+        return fs.realpathSync.native(filePath).toLowerCase() === fs.realpathSync.native(DATA_FILE).toLowerCase();
+    } catch {
+        return false;
+    }
+}
+
 function serveFile(res, pathname) {
     if (pathname === "/") pathname = "/index.html";
     const filePath = path.normalize(path.join(ROOT, decodeURIComponent(pathname)));
     const top = path.relative(ROOT, filePath).split(path.sep)[0];  // 最上層的資料夾名稱
 
     // 檔案一定要在專案資料夾裡、而且在開放清單中（防止用 ../ 跑出去讀別的檔案）
-    if (!filePath.startsWith(ROOT) || !PUBLIC.includes(top) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    // 申請資料檔 seed.json 雖然放在公開的 assets 裡，也不准用網址直接下載（裡面有姓名、電話、簽名）
+    // 網址裡有 : 一律拒絕（Windows 可以用 seed.json::$DATA 這種寫法繞過檢查）
+    if (!filePath.startsWith(ROOT) || !PUBLIC.includes(top) || pathname.includes(":")
+        || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory() || isDataFile(filePath)) {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
         return res.end("404 找不到檔案");
     }

@@ -50,18 +50,38 @@
                 <button type="button" class="btn-logout" id="btn-logout"><i class="ph ph-sign-out"></i> 登出</button>
             </div>
 
-            <!-- 篩選：每一組只能選一個（radio），選了之後 JS 會重新顯示清單 -->
-            <div class="filter-bar" id="filter-bar">
-                <div class="filter-group" role="radiogroup" aria-label="依審核狀態篩選">
-                    <label><input type="radio" name="status" value="all" checked><span>全部</span></label>
-                    <label><input type="radio" name="status" value="pending"><span>待審核</span></label>
-                    <label><input type="radio" name="status" value="approved"><span>已核准</span></label>
-                    <label><input type="radio" name="status" value="rejected"><span>已退件</span></label>
+            <!-- 篩選區：搜尋 + 審核狀態（分段按鈕）+ 日期、排列方式（下拉選單）；改了之後 JS 會重新顯示清單 -->
+            <div class="card filter-bar" id="filter-bar">
+                <label class="search-box">
+                    <i class="ph ph-magnifying-glass"></i>
+                    <input type="search" id="filter-keyword" placeholder="搜尋申請人、Email、單位、活動或車號" aria-label="搜尋申請">
+                </label>
+
+                <div class="status-tabs" role="radiogroup" aria-label="依審核狀態篩選">
+                    <label><input type="radio" name="status" value="all" checked><span>全部<em data-count="all"></em></span></label>
+                    <label><input type="radio" name="status" value="pending"><span>待審核<em data-count="pending"></em></span></label>
+                    <label><input type="radio" name="status" value="approved"><span>已核准<em data-count="approved"></em></span></label>
+                    <label><input type="radio" name="status" value="rejected"><span>已退件<em data-count="rejected"></em></span></label>
+                    <label><input type="radio" name="status" value="cancelled"><span>已取消<em data-count="cancelled"></em></span></label>
                 </div>
-                <div class="filter-group" role="radiogroup" aria-label="依活動日期篩選">
-                    <label><input type="radio" name="expiry" value="all" checked><span>全部日期</span></label>
-                    <label><input type="radio" name="expiry" value="active"><span>未過期</span></label>
-                    <label><input type="radio" name="expiry" value="expired"><span>已過期</span></label>
+
+                <div class="filter-selects">
+                    <label class="select-field">
+                        <i class="ph ph-calendar-blank"></i>
+                        <select name="expiry" aria-label="依活動日期篩選">
+                            <option value="all">全部日期</option>
+                            <option value="active">未過期</option>
+                            <option value="expired">已過期</option>
+                        </select>
+                    </label>
+                    <label class="select-field">
+                        <i class="ph ph-rows"></i>
+                        <select name="group" aria-label="排列方式">
+                            <option value="status">依狀態排列</option>
+                            <option value="applicant">同申請人一組</option>
+                            <option value="plate">同車號一組</option>
+                        </select>
+                    </label>
                 </div>
             </div>
 
@@ -135,7 +155,8 @@
             <ul class="info-list">
                 <li><i class="ph ph-user"></i> 申請人：<span data-key="applicant"></span></li>
                 <li><i class="ph ph-calendar-blank"></i> 活動：<span data-key="date"></span><span class="expired-tag" hidden>已過期</span></li>
-                <li><i class="ph ph-car-simple"></i> 車輛：<span data-key="vehicleCount"></span> 輛</li>
+                <li><i class="ph ph-map-pin"></i> 校區：<span data-key="campus"></span></li>
+                <li><i class="ph ph-car-simple"></i> 車輛：<span data-key="plates"></span></li>
             </ul>
         </a>
     </template>
@@ -150,4 +171,4 @@
     <script src="../js/data.js"></script>
     <script src="../js/adminPage.js"></script>
 </body>
-</html>
+</html>

@@ -16,6 +16,12 @@
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
 
     <main class="apply-page">
+        <!-- 恢復暫存資料時顯示的提示 -->
+        <p class="draft-banner" id="draft-banner" hidden>
+            <span></span>
+            <button type="button" id="draft-clear">清除重填</button>
+        </p>
+
         <section class="step active" id="step-1">
             <p class="notice">申請期限為活動 2 日前提出（扣除例假日）</p>
             <form id="form-step1">
@@ -221,12 +227,24 @@
                 <div class="card success-card">
                     <p class="success-label">您的申請單號</p>
                     <p class="success-id" id="success-id"></p>
-                    <p class="success-hint">之後可用「車號＋申請人 Email 或 車主電話後三碼」查詢或刪除登記</p>
+                    <p class="success-hint">確認信（含申請單號）已寄到您的 Email。之後可用「申請單號＋Email」查詢或撤回申請</p>
                 </div>
-                <a href="lookupPage.html" class="success-link">前往查詢 <i class="ph ph-arrow-right"></i></a>
+                <a href="lookupPage.html" class="success-link" id="success-link">前往查詢 <i class="ph ph-arrow-right"></i></a>
             </div>
         </section>
     </main>
+
+    <!-- 離開申請頁時的詢問視窗：<dialog> 是瀏覽器內建的對話框 -->
+    <!-- method="dialog"：按下按鈕會關閉視窗，按鈕的 value 會變成 dialog.returnValue -->
+    <dialog class="leave-dialog" id="leave-dialog">
+        <form method="dialog">
+            <h3>還有資料沒有送出</h3>
+            <p>離開這一頁前，要怎麼處理已經填寫的內容？</p>
+            <button value="keep" class="btn-dark btn-block">暫存 15 分鐘後離開</button>
+            <button value="discard" class="btn-danger btn-block">立即刪除填寫紀錄後離開</button>
+            <button value="stay" class="btn-stay">繼續填寫</button>
+        </form>
+    </dialog>
 
     <!-- 車輛卡片的「模具」：template 裡的內容不會顯示，要用 JS 複製出來 -->
     <template id="vehicle-template">
@@ -269,6 +287,7 @@
 
 
     <script src="../js/main.js"></script>
+    <script src="../js/mail.js"></script>
     <script src="../js/applyPage.js"></script>
 </body>
-</html>
+</html>

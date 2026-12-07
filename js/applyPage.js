@@ -481,6 +481,9 @@ formStep4.addEventListener("submit", async (event) => {
         if (!res.ok) throw new Error(data.message);                // 伺服器說資料有問題，例如「車號格式不正確」
 
         document.getElementById("success-id").textContent = data.id;
+        // 「前往查詢」直接打開申請人查詢，並帶入這次的單號
+        document.getElementById("success-link").href = "lookupPage.html?tab=applicant&id=" + encodeURIComponent(data.id);
+        clearDraft();                                              // 已送出 → 不需要暫存，離開也不用再問
         showStep(5);
     } catch (error) {
         signError.textContent = error.message.includes("fetch")
@@ -491,3 +494,134 @@ formStep4.addEventListener("submit", async (event) => {
         submitBtn.textContent = "確認送出";
     }
 });
+
+
+// ===== 未送出的填寫內容：離開頁面前詢問「暫存 15 分鐘」或「立即刪除」 =====
+// 暫存在 localStorage，15 分鐘內回到申請頁會自動恢復；簽名不會暫存，要重新簽
+const DRAFT_KEY = "applyDraft";
+const DRAFT_MINUTES = 15;
+const leaveDialog = document.getElementById("leave-dialog");
+const draftBanner = document.getElementById("draft-banner");
+
+let isDirty = false;                                               // 有沒有填過東西（還沒送出）
+let pendingHref = "";                                              // 使用者原本要去的網址
+
+// 在申請頁裡輸入或勾選任何東西 → 記為「有未送出的資料」
+document.querySelector(".apply-page").addEventListener("input", () => { isDirty = true; });
+document.querySelector(".apply-page").addEventListener("change", () => { isDirty = true; });
+
+// 把目前填的內容整理成一個物件
+function collectDraft() {
+    const step = Number(document.querySelector(".step.active").id.replace("step-", ""));
+    return {
+        savedAt: Date.now(),
+        step: Math.min(step, 4),                                   // 第 5 步是已送出，不會暫存
+        info: Object.fromEntries(new FormData(form)),              // 第 1 步的欄位
+        vehicles: collectVehicles(),                               // 第 2 步的車輛
+        agreed: agreeRules.checked,                                // 第 3 步有沒有勾同意
+        remark: document.getElementById("remark").value,           // 第 4 步的備註
+    };
+}
+
+function saveDraft() {
+    try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(collectDraft()));   // 物件 → 文字存起來
+    } catch {
+        // 瀏覽器不讓存（例如無痕模式空間不足）就算了，不影響離開
+    }
+}
+
+function clearDraft() {
+    localStorage.removeItem(DRAFT_KEY);
+    isDirty = false;
+}
+
+// 一打開申請頁：有 15 分鐘內的暫存 → 把資料填回去，回到當時的步驟
+function restoreDraft() {
+    let draft = null;
+    try {
+        draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+    } catch {
+        draft = null;                                              // 暫存被改壞 → 當作沒有
+    }
+    if (!draft) return;
+
+    const minutes = (Date.now() - draft.savedAt) / 60000;          // 存了幾分鐘
+    localStorage.removeItem(DRAFT_KEY);                            // 用過（或過期）就刪掉
+    if (minutes > DRAFT_MINUTES) return;                           // 超過 15 分鐘 → 不恢復
+
+    // 第 1 步：依欄位的 name 填回去（校區是 radio，設定 value 就會選到對應的那一個）
+    for (const [name, value] of Object.entries(draft.info)) {
+        if (form.elements[name]) form.elements[name].value = value;
+    }
+    dateInput.dispatchEvent(new Event("change"));                  // 星期、車輛卡片的日期跟著更新
+
+    // 第 2 步：清掉預設的那一台，照暫存的車輛一台一台加回去
+    vehicleList.replaceChildren();
+    draft.vehicles.forEach(v => {
+        addVehicle();
+        const card = vehicleList.lastElementChild;
+        card.querySelector(".vehicle-plate").value = v.plate;
+        card.querySelector(".vehicle-owner").value = v.owner;
+        card.querySelector(".vehicle-phone").value = v.phone;
+        card.querySelector(".vehicle-time").value = v.entryTime;
+    });
+    if (!vehicleList.children.length) addVehicle();                // 至少要有一台
+
+    // 第 3、4 步
+    agreeRules.checked = draft.agreed;
+    continueBtn.disabled = !DEBUG_MODE && !agreeRules.checked;
+    document.getElementById("remark").value = draft.remark;
+
+    // 回到暫存時的步驟（前面步驟的資料要先收進 applyData）
+    Object.assign(applyData, draft.info, { vehicles: collectVehicles() });
+    showStep(draft.step);
+    if (draft.step === 4) {
+        renderConfirm();
+        setupSignPad();
+    }
+    isDirty = true;
+
+    draftBanner.querySelector("span").textContent =
+        `已恢復 ${Math.max(1, Math.round(minutes))} 分鐘前暫存的填寫內容${draft.step === 4 ? "（簽名需要重新簽）" : ""}。`;
+    draftBanner.hidden = false;
+}
+
+// 「清除重填」：刪掉暫存、重新整理頁面
+document.getElementById("draft-clear").addEventListener("click", () => {
+    clearDraft();
+    location.reload();
+});
+
+// 點到其他頁面的連結（導航欄等）→ 有未送出的資料就先跳出詢問視窗
+// 第三個參數 true（捕獲階段）：導航欄是後來才放進來的，這樣也攔得到
+document.addEventListener("click", (event) => {
+    const link = event.target.closest("a[href]");
+    if (!link || !isDirty) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || link.target === "_blank") return;   // 開新分頁不影響這一頁
+    event.preventDefault();
+    pendingHref = link.href;
+    leaveDialog.showModal();
+}, true);
+
+// 詢問視窗關閉時：看使用者按了哪一個按鈕（按鈕的 value 會變成 returnValue）
+leaveDialog.addEventListener("close", () => {
+    if (leaveDialog.returnValue === "keep") {                      // 暫存 15 分鐘後離開
+        saveDraft();
+        isDirty = false;
+        location.href = pendingHref;
+    } else if (leaveDialog.returnValue === "discard") {            // 刪除填寫內容後離開
+        clearDraft();
+        location.href = pendingHref;
+    }
+    // 其他（按「繼續填寫」或 Esc）→ 留在這一頁
+});
+
+// 重新整理、關閉分頁、雙擊 UT 切換版本時，瀏覽器只允許顯示它內建的「確定要離開嗎？」
+window.addEventListener("beforeunload", (event) => {
+    if (!isDirty) return;
+    event.preventDefault();
+    event.returnValue = "";
+});
+
+restoreDraft();

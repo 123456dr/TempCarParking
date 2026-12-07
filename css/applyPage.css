@@ -523,3 +523,72 @@
     color: #3b82f6;
     font-size: 14px;
 }
+
+/* ===== 恢復暫存資料的提示 ===== */
+.draft-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background-color: var(--success-bg);
+    color: var(--success-text);
+    font-size: 14px;
+}
+
+.draft-banner[hidden] {                    /* 有 display: flex 時 hidden 會失效，要另外寫 */
+    display: none;
+}
+
+.draft-banner button {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* ===== 離開申請頁的詢問視窗 ===== */
+.leave-dialog {
+    width: min(360px, calc(100vw - 32px));
+    margin: auto;                           /* 置中 */
+    padding: 22px 20px 16px;
+    border: none;
+    border-radius: 16px;
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+.leave-dialog::backdrop {                   /* 視窗後面的半透明黑底 */
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.leave-dialog h3 {
+    margin-bottom: 6px;
+    font-size: 18px;
+}
+
+.leave-dialog p {
+    margin-bottom: 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.leave-dialog .btn-block {
+    margin-bottom: 8px;
+}
+
+.btn-stay {
+    width: 100%;
+    padding: 8px;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+}

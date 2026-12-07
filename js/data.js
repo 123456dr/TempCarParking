@@ -41,7 +41,7 @@ async function api(method, url, body) {
 // ===== 顯示用小工具（和網頁 DEMO 版一樣） =====
 
 // 狀態代碼 → 中文
-const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件" };
+const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件", cancelled: "已取消申請" };
 
 // 日期格式：2026-12-05 → 2026/12/05
 function formatDate(value) {

@@ -18,50 +18,96 @@
         <div class="page-header">
             <p class="page-eyebrow">REGISTRATION LOOKUP</p>
             <h2>查詢我的登記</h2>
-            <p class="page-subtitle">輸入車號與驗證資訊，即可查看或刪除登記。</p>
+            <p class="page-subtitle">請選擇查詢方式：車主只能查看自己的車；申請人可以查看並撤回自己的申請。</p>
         </div>
 
-        <!-- 查詢表單 -->
-        <form class="card" id="lookup-form">
-            <label class="field">
-                <span>車號</span>
-                <input class="input" type="text" id="lookup-plate" placeholder="例如 ABC-1234"
-                       autocapitalize="characters" required>
-            </label>
-            <label class="field">
-                <span>申請人 Email 或 車主電話後三碼</span>
-                <input class="input" type="text" id="lookup-verify" placeholder="ming@example.com 或 678"
-                       pattern="[0-9]{3}|[^@\s]+@[^@\s]+\.[^@\s]+" title="請輸入 Email，或 3 位數字的電話後三碼" required>
-            </label>
-            <p class="error-msg" id="lookup-error"></p>
-            <button type="submit" class="btn-dark btn-block">查詢登記</button>
-        </form>
+        <!-- 兩種查詢方式：用分頁按鈕切換，一次只顯示一個 -->
+        <div class="lookup-tabs" role="tablist" aria-label="查詢方式">
+            <button type="button" class="lookup-tab" role="tab" id="tab-owner" aria-controls="panel-owner" aria-selected="true">
+                <i class="ph ph-car-simple"></i> 車主查詢
+            </button>
+            <button type="button" class="lookup-tab" role="tab" id="tab-applicant" aria-controls="panel-applicant" aria-selected="false">
+                <i class="ph ph-identification-card"></i> 申請人查詢
+            </button>
+        </div>
 
-        <div id="lookup-result"></div>
+        <!-- ===== 車主查詢：車號 + 車主電話後三碼，只能看、不能撤回 ===== -->
+        <section id="panel-owner" role="tabpanel" aria-labelledby="tab-owner">
+            <form class="card" id="owner-form">
+                <p class="form-hint">只會列出有登記您這台車的申請，無法修改或撤回。</p>
+                <label class="field">
+                    <span>車號</span>
+                    <input class="input plate-input" type="text" id="owner-plate" placeholder="例如 ABC-1234"
+                           autocapitalize="characters" required>
+                </label>
+                <label class="field">
+                    <span>車主電話後三碼</span>
+                    <input class="input" type="text" id="owner-last3" placeholder="例如 678" inputmode="numeric"
+                           maxlength="3" pattern="[0-9]{3}" title="請輸入 3 位數字" required>
+                </label>
+                <p class="error-msg" id="owner-error"></p>
+                <button type="submit" class="btn-dark btn-block">查詢</button>
+            </form>
+            <div id="owner-result"></div>
+        </section>
+
+        <!-- ===== 申請人查詢：申請單號 + Email，列出名下尚未過期的申請，可以撤回 ===== -->
+        <section id="panel-applicant" role="tabpanel" aria-labelledby="tab-applicant" hidden>
+            <form class="card" id="applicant-form">
+                <p class="form-hint">輸入送出申請時拿到的申請單號（確認信裡也有）與申請時填的 Email，會列出您名下所有尚未過期的申請。</p>
+                <label class="field">
+                    <span>申請單號</span>
+                    <input class="input plate-input" type="text" id="applicant-id" placeholder="例如 UT-261207-01"
+                           autocapitalize="characters" pattern="[Uu][Tt]-[0-9]{6}-[0-9]{2}" title="格式：UT-6 位數字-2 位數字" required>
+                </label>
+                <label class="field">
+                    <span>申請人 Email</span>
+                    <input class="input" type="email" id="applicant-email" placeholder="例如 name@example.com" autocomplete="email" required>
+                </label>
+                <p class="error-msg" id="applicant-error"></p>
+                <button type="submit" class="btn-dark btn-block">查詢我的申請</button>
+            </form>
+            <div id="applicant-result"></div>
+        </section>
     </main>
 
-    <!-- 查詢結果卡片的模具 -->
-    <template id="result-template">
+    <!-- 車主查詢結果的模具（沒有單號、沒有撤回按鈕） -->
+    <template id="owner-template">
+        <section class="card result-card">
+            <div class="result-header">
+                <h3 data-key="eventName"></h3>
+                <span class="status-badge" data-key="statusText"></span>
+            </div>
+            <ul class="info-list">
+                <li><span class="info-label">車號</span><span data-key="plate"></span></li>
+                <li><span class="info-label">活動日期</span><span data-key="date"></span></li>
+                <li><span class="info-label">停車校區</span><span data-key="campus"></span></li>
+                <li><span class="info-label">進入時間</span><span data-key="entryTime"></span></li>
+                <li><span class="info-label">申請單位</span><span data-key="applicantUnit"></span></li>
+            </ul>
+            <p class="result-note" data-key="note"></p>
+        </section>
+    </template>
+
+    <!-- 申請人查詢結果的模具（有單號、可以撤回） -->
+    <template id="applicant-template">
         <section class="card result-card">
             <div class="result-header">
                 <div>
                     <h3 data-key="eventName"></h3>
                     <p class="result-id" data-key="idText"></p>
                 </div>
-                <span class="status-badge" data-key="status"></span>
+                <span class="status-badge" data-key="statusText"></span>
             </div>
-
             <ul class="info-list">
                 <li><span class="info-label">申請人</span><span data-key="applicantUnit"></span></li>
                 <li><span class="info-label">活動日期</span><span data-key="date"></span></li>
                 <li><span class="info-label">停車校區</span><span data-key="campus"></span></li>
-                <li><span class="info-label">進入時間</span><span data-key="entryTime"></span></li>
+                <li><span class="info-label">車輛</span><span data-key="vehicleText"></span></li>
             </ul>
-
-            <p class="result-note" data-key="reviewNote"></p>
-
-            <button type="button" class="btn-danger btn-block btn-delete">
-                <i class="ph ph-trash"></i> 刪除這筆登記
+            <p class="result-note" data-key="note"></p>
+            <button type="button" class="btn-danger btn-block btn-cancel" hidden>
+                <i class="ph ph-arrow-counter-clockwise"></i> 撤回這筆申請
             </button>
         </section>
     </template>
@@ -71,4 +117,4 @@
     <script src="../js/data.js"></script>
     <script src="../js/lookupPage.js"></script>
 </body>
-</html>
+</html>

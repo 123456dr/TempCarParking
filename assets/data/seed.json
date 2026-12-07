@@ -46,12 +46,30 @@
         "eventName": "系際籃球賽",
         "campus": "博愛校區",
         "vehicles": [
-            { "plate": "ABC-1234", "owner": "陳大文", "phone": "0955-666777", "entryTime": "17:00" }
+            { "plate": "ABC-5478", "owner": "陳大文", "phone": "0955-666777", "entryTime": "17:00" }
         ],
         "remark": "",
         "signature": "",
         "submittedAt": "2026-11-22T10:00:00.000Z",
         "reviewedAt": "2026-11-22T12:00:00.000Z",
         "reviewNote": "活動日期距申請不足 2 個工作天"
+    },
+    {
+        "id": "UT-261122-02",
+        "status": "rejected",
+        "applicant": "陳大文",
+        "unit": "體育學系",
+        "eventDate": "2026-11-25",
+        "email": "wen@example.com",
+        "eventName": "校慶園遊會",
+        "campus": "博愛校區",
+        "vehicles": [
+            { "plate": "ABC-1234", "owner": "陳教授", "phone": "0912-345678", "entryTime": "08:00" }
+        ],
+        "remark": "",
+        "signature": "",
+        "submittedAt": "2026-11-20T08:00:00.000Z",
+        "reviewedAt": null,
+        "reviewNote": ""
     }
 ]

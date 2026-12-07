@@ -55,18 +55,20 @@ function saveAll(list) {
 }
 
 
-// 測試用：在 F12 的 Console 輸入 resetData()，再按 F5，就會回到只有 3 筆預設資料的狀態
+// 測試用：在 F12 的 Console 輸入 resetData()，再按 F5，就會重新從 seed.json 載入預設資料
+// （修改 seed.json 之後要這樣做：因為 seedLoaded 記號還在，網頁不會再讀一次 seed.json）
 function resetData() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem("seedLoaded");
-    console.log("已重置，請按 F5 重新整理，會重新載入 3 筆預設資料");
+    localStorage.removeItem("mailLog");                            // 寄信紀錄也一起清掉
+    console.log("已重置，請按 F5 重新整理，會重新從 seed.json 載入預設資料");
 }
 
 
 // ===== 顯示用小工具 =====
 
 // 狀態代碼 → 中文
-const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件" };
+const STATUS_TEXT = { pending: "待審核", approved: "已核准", rejected: "已退件", cancelled: "已取消申請" };
 
 // 日期格式：2026-12-05 → 2026/12/05
 function formatDate(value) {

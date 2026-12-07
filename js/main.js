@@ -8,6 +8,24 @@ if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
 
 // 監聽整個網頁事件；載入骨架後執行程式碼；
 document.addEventListener("DOMContentLoaded", function(){
+    document.body.insertAdjacentHTML("beforeend", `
+        <footer class="contact-footer">
+            <ul aria-label="停車聯絡電話">
+                <li>博愛校區事務組 <a href="tel:+886223113040;ext=1323">(02) 2311-3040 分機 1323</a></li>
+                <li>天母校區停管中心 <a href="tel:+886228726018">(02) 2872-6018</a></li>
+            </ul>
+        </footer>
+    `);
+
+    if (document.body.classList.contains("has-fixed-contact-footer")) {
+        const footer = document.querySelector(".contact-footer");
+        const reserveFooterSpace = () => {
+            document.body.style.setProperty("--contact-footer-height", `${footer.offsetHeight}px`);
+        };
+        reserveFooterSpace();
+        new ResizeObserver(reserveFooterSpace).observe(footer);
+    }
+
     const navbarPlaceholder = document.getElementById('navbar-placeholder');
     if(navbarPlaceholder){
         fetch('../components/navbar.html')

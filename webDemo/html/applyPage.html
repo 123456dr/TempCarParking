@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="../css/mailToast.css">
     <!-- <link rel="stylesheet" href="/css/"> -->
 </head>
-<body>
+<body class="page-with-flow-footer">
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
 
     <main class="apply-page">
@@ -78,16 +78,22 @@
         <!-- Step 3：停車規章確認 -->
         <section class="step" id="step-3">
 
-            <h2 class="step-title">停車場管理及收費要點</h2>
+            <h2 class="step-title">博愛校區停車場管理及收費要點</h2>
 
             <form id="form-step3">
 
                 <!-- PDF 規章預覽 -->
                 <iframe
                     class="rules-viewer"
+                    loading="lazy"
                     src="../assets/pdf/parking-rules.pdf#toolbar=0&view=FitH"
-                    title="停車場管理及收費要點">
+                    title="博愛校區停車場管理及收費要點">
                 </iframe>
+
+                <a class="campus-notice" href="https://tmgeneral.utaipei.edu.tw/p/412-1048-5052.php?Lang=zh-tw" target="_blank" rel="noopener">
+                    <i class="ph ph-info" aria-hidden="true"></i>
+                    <span>天母校區請參考校方停車資訊</span>
+                </a>
 
                 <!-- 閱讀同意 -->
                 <label class="agree">
@@ -311,4 +317,4 @@
     <script src="../js/data.js"></script>
     <script src="../js/applyPage.js"></script>
 </body>
-</html>
+</html>

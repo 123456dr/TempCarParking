@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">                                                   <!-- 編碼方法 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">   <!-- RWD 響應式 & 預設縮放比例 1-->
-    <title>rulesPage</title>
+    <title>停車規則</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">   <!-- 外部套件: 字型 -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>   <!-- 外部套件: 圖示庫 -->
@@ -33,7 +33,7 @@
         width: 90%;
         max-width: 480px;
         height: 1000px;
-        margin: 0 auto 80px;
+        margin: 0 auto;
         overflow: hidden;
         border-radius: 12px;
         background-color: var(--surface);
@@ -46,37 +46,45 @@
     }
     
 
-    .rules-container p {
-    text-align: center;
+    .campus-notice {
+        width: 90%;
+        max-width: 480px;
+        margin: 12px auto 24px;
     }
-    
-    
+
     /* 手機版 PDF 預覽 */
     @media (max-width: 768px) {
-        .pdf-container {
+        .pdf-container,
+        .campus-notice {
             width: 95%;
+        }
+
+        .pdf-container {
             height: 70vh;
         }
     }
 
 </style>
 </head>
-<body>
+<body class="page-with-flow-footer">
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
 
     <main>
         <section class="rules-container">
-        <h2 class="page-title">停車場管理及收費要點</h2>
+        <h2 class="page-title">博愛校區停車場管理及收費要點</h2>
         
         
         <!-- PDF 停車規則預覽區 -->
         <div class="pdf-container">
             <iframe
                 src="../assets/pdf/parking-rules.pdf#toolbar=0&view=FitH"
-                title="停車場管理及收費要點">
+                title="博愛校區停車場管理及收費要點">
             </iframe>
-        </div>      
-
+        </div>
+        <a class="campus-notice" href="https://tmgeneral.utaipei.edu.tw/p/412-1048-5052.php?Lang=zh-tw" target="_blank" rel="noopener">
+            <i class="ph ph-info" aria-hidden="true"></i>
+            <span>天母校區請參考校方停車資訊</span>
+        </a>
         </section>
     </main>
     <script src="../js/main.js"></script>

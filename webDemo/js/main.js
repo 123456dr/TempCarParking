@@ -16,11 +16,34 @@ document.addEventListener("DOMContentLoaded", function(){
             })
             .then(data => {
                 navbarPlaceholder.innerHTML = data;
+                initializeNavbarLinks(navbarPlaceholder.querySelector('.navbar-links'));
                 addThemeToggle();
                 addModeSwitch();                        // 雙擊 UT 圖示切換版本                  
             })
     }
 })
+
+function initializeNavbarLinks(navbarLinks) {
+    const currentLink = [...navbarLinks.querySelectorAll('a[href]')].find(
+        link => new URL(link.href).pathname === window.location.pathname
+    );
+    currentLink?.setAttribute('aria-current', 'page');
+
+    const scrollKey = 'tempCarParking.navbarScrollLeft';
+    const restoreScrollPosition = () => {
+        navbarLinks.scrollLeft = Number(sessionStorage.getItem(scrollKey));
+    };
+
+    restoreScrollPosition();
+    window.addEventListener('pagehide', () => {
+        sessionStorage.setItem(scrollKey, String(navbarLinks.scrollLeft));
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            restoreScrollPosition();
+        }
+    });
+}
 
 // ===== 自動產生按鈕 =====
 function addThemeToggle() {

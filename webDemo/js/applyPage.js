@@ -23,7 +23,6 @@ if (DEBUG_MODE) {
 }
 
 function showStep(n) {
-    if (String(n) === "3") updateParkingRules();
     document.querySelectorAll(".step").forEach(step => {
         step.classList.remove("active");                           // 初始全部藏起來
     });
@@ -218,25 +217,6 @@ const agreeRules = document.getElementById("agreeRules");           // 「我已
 const continueBtn = document.getElementById("continueBtn");         // NEXT 按鈕
 
 // 沒勾選就不能按 NEXT（disabled = true 代表按鈕不能按）；DEBUG 模式例外
-let rulesCampus;
-
-function updateParkingRules() {
-    if (rulesCampus === applyData.campus) return;
-
-    rulesCampus = applyData.campus;
-    const isTianmu = rulesCampus === "天母校區";
-    document.getElementById("boai-parking-rules").hidden = isTianmu;
-    document.getElementById("tianmu-parking-info").hidden = !isTianmu;
-    document.getElementById("parking-rules-title").textContent = isTianmu
-        ? "天母校區停車資訊"
-        : "停車場管理及收費要點";
-    document.getElementById("parking-agreement-text").textContent = isTianmu
-        ? "我已閱讀天母校區停車資訊"
-        : "我已閱讀並了解以上停車規範";
-    agreeRules.checked = false;
-    continueBtn.disabled = !DEBUG_MODE;
-}
-
 continueBtn.disabled = !DEBUG_MODE;
 agreeRules.addEventListener("change", () => {
     continueBtn.disabled = !DEBUG_MODE && !agreeRules.checked;
@@ -432,7 +412,6 @@ function saveEdit(row, auto = false) {
         return;
     }
 
-    const previousCampus = applyData.campus;
     source.value = input.value;                                    // ① 寫回第 1、2 步
     updateCards();                                                 //    日期改了 → 星期、車輛日期跟著改
 
@@ -440,10 +419,6 @@ function saveEdit(row, auto = false) {
     applyData.events = collectEvents();
 
     endEdit(row);
-    if (applyData.campus !== previousCampus) {
-        showStep(3);
-        return;
-    }
     refreshConfirm();                                              // ③ 只更新文字
 }
 

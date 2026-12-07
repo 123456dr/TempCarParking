@@ -292,6 +292,34 @@ body {
     font-size: 11px;
 }
 
+.campus-notice {
+    padding: 12px 16px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.campus-notice i {
+    flex: none;
+    font-size: 18px;
+}
+
+.campus-notice:hover {
+    border-color: var(--text-muted);
+}
+
+.campus-notice:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
 .contact-footer {
     padding: 16px 24px;
     border-top: 1px solid var(--border);

@@ -10,6 +10,7 @@
     
     <link rel="stylesheet" href="../css/global.css">
     <link rel="stylesheet" href="../css/applyPage.css">
+    <link rel="stylesheet" href="../css/mailToast.css">
     <!-- <link rel="stylesheet" href="/css/"> -->
 </head>
 <body>
@@ -29,7 +30,7 @@
                     <div class="card-header">
                         <div>
                             <h2>登記資料</h2>
-                            <p class="card-subtitle">請確認資料正確</p>
+                            <p class="card-subtitle">申請人的資料只要填一次，下一步再填活動和車輛</p>
                         </div>
                         <span class="badge">約 1 分鐘</span>                 <!-- 行內元素 class取名css用 -->
                     </div>
@@ -45,30 +46,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="event-date">活動日期</label>
-                        <div class="date-row">
-                            <input type="date" id="event-date" name="eventDate" required>
-                            <input type="text" id="weekday" placeholder="星期()" readonly>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
                         <label for="email">申請人 Email</label>
                         <input type="email" id="email" name="email" placeholder="xxx@xx.xx" autocomplete="email" required>
                     </div>
-
-                    <div class="form-group">
-                        <label for="event-name">活動名稱</label>
-                        <input type="text" id="event-name" name="eventName" placeholder="請輸入活動名稱" required>
-                    </div>
-
-                    <fieldset class="form-group">
-                        <legend>停車校區（擇一）</legend>
-                        <div class="radio-row">
-                            <label><input type="radio" name="campus" value="博愛校區" required> 博愛校區</label>
-                            <label><input type="radio" name="campus" value="天母校區"> 天母校區</label>
-                        </div>
-                    </fieldset>
 
                     <p class="error-msg" id="error-msg"></p>
                 </div>
@@ -79,11 +59,12 @@
         </section>
 
         <section class="step" id="step-2">
-            <h2 class="step-title">貴賓資料</h2>
+            <h2 class="step-title">活動與車輛</h2>
+            <p class="step-hint">同一個活動的車輛填在同一張活動卡裡；不同日期、不同活動或不同校區，請按「新增另一個活動」。每個活動會分開審核。</p>
             <form id="form-step2">
-                <div id="vehicle-list"></div>
+                <div id="event-list"></div>
 
-                <button type="button" class="btn-add" id="add-vehicle"><i class="ph ph-plus"></i> 新增車輛</button>
+                <button type="button" class="btn-add" id="add-event"><i class="ph ph-calendar-plus"></i> 新增另一個活動</button>
                 <p class="error-msg" id="vehicle-error"></p>
 
                 <div class="form-actions">
@@ -133,67 +114,24 @@
             <h2 class="step-title">資料確認</h2>
             <form id="form-step4">
                 <div class="card" id="confirm-info">
-                    <div class="confirm-row">
+                    <div class="confirm-row" data-source="applicant">
                         <span class="confirm-label">申請人：</span>
                         <span class="confirm-value" data-key="applicant"></span>
                         <button type="button" class="btn-edit" aria-label="修改申請人"><i class="ph ph-note-pencil"></i></button>
                     </div>
-                    <div class="confirm-row">
+                    <div class="confirm-row" data-source="unit">
                         <span class="confirm-label">申請單位：</span>
                         <span class="confirm-value" data-key="unit"></span>
                         <button type="button" class="btn-edit" aria-label="修改申請單位"><i class="ph ph-note-pencil"></i></button>
                     </div>
-                    <div class="confirm-row">
-                        <span class="confirm-label">活動日期：</span>
-                        <span class="confirm-value" data-key="eventDate"></span>
-                        <button type="button" class="btn-edit" aria-label="修改活動日期"><i class="ph ph-note-pencil"></i></button>
-                    </div>
-                    <div class="confirm-row">
+                    <div class="confirm-row" data-source="email">
                         <span class="confirm-label">申請人 Email：</span>
                         <span class="confirm-value" data-key="email"></span>
                         <button type="button" class="btn-edit" aria-label="修改 Email"><i class="ph ph-note-pencil"></i></button>
                     </div>
-                    <div class="confirm-row">
-                        <span class="confirm-label">活動名稱：</span>
-                        <span class="confirm-value" data-key="eventName"></span>
-                        <button type="button" class="btn-edit" aria-label="修改活動名稱"><i class="ph ph-note-pencil"></i></button>
-                    </div>
-                    <div class="confirm-row">
-                        <span class="confirm-label">停車校區：</span>
-                        <span class="confirm-value" data-key="campus"></span>
-                        <button type="button" class="btn-edit" aria-label="修改停車校區"><i class="ph ph-note-pencil"></i></button>
-                    </div>
                 </div>
-                
-                <template id="confirm-vehicle-template">
-                    <div class="card confirm-vehicle">
-                        <div class="card-header">
-                            <h3 class="vehicle-title"></h3>
-                            <button type="button" class="btn-delete" aria-label="刪除車輛"><i class="ph ph-trash"></i></button>
-                        </div>
-                        <div class="confirm-row">
-                            <span class="confirm-label">車牌號碼：</span>
-                            <span class="confirm-value" data-key="plate"></span>
-                            <button type="button" class="btn-edit" aria-label="修改車牌號碼"><i class="ph ph-note-pencil"></i></button>
-                        </div>
-                        <div class="confirm-row">
-                            <span class="confirm-label">車主姓名：</span>
-                            <span class="confirm-value" data-key="owner"></span>
-                            <button type="button" class="btn-edit" aria-label="修改車主姓名"><i class="ph ph-note-pencil"></i></button>
-                        </div>
-                        <div class="confirm-row">
-                            <span class="confirm-label">聯絡電話：</span>
-                            <span class="confirm-value" data-key="phone"></span>
-                            <button type="button" class="btn-edit" aria-label="修改聯絡電話"><i class="ph ph-note-pencil"></i></button>
-                        </div>
-                        <div class="confirm-row">
-                            <span class="confirm-label">進入時間：</span>
-                            <span class="confirm-value" data-key="entryTime"></span>
-                            <button type="button" class="btn-edit" aria-label="修改進入時間"><i class="ph ph-note-pencil"></i></button>
-                        </div>
-                    </div>
-                </template>
-                <div id="confirm-vehicles"></div>
+
+                <div id="confirm-events"></div>
 
                 <div class="card">
                     <label for="remark" class="card-label">備註說明</label>
@@ -227,7 +165,7 @@
                 <div class="card success-card">
                     <p class="success-label">您的申請單號</p>
                     <p class="success-id" id="success-id"></p>
-                    <p class="success-hint">確認信（含申請單號）已寄到您的 Email。之後可用「申請單號＋Email」查詢或撤回申請</p>
+                    <p class="success-hint">確認信（含申請單號）已寄到您的 Email。每個活動會分開審核；之後可用「申請單號＋Email」查詢，或撤回其中任何一個活動</p>
                 </div>
                 <a href="lookupPage.html" class="success-link" id="success-link">前往查詢 <i class="ph ph-arrow-right"></i></a>
             </div>
@@ -246,20 +184,53 @@
         </form>
     </dialog>
 
-    <!-- 車輛卡片的「模具」：template 裡的內容不會顯示，要用 JS 複製出來 -->
-    <template id="vehicle-template">
-        <div class="card vehicle-card">
+    <!-- 活動卡片的「模具」：template 裡的內容不會顯示，要用 JS 複製出來 -->
+    <!-- 一張活動卡 = 一個活動（名稱、日期、校區）+ 裡面的好幾台車 -->
+    <template id="event-template">
+        <div class="card event-card">
             <div class="card-header">
-                <h3 class="vehicle-title">車輛 1</h3>
-                <div class="card-header-right">
-                    <span class="badge">約 1 分鐘</span>
-                    <button type="button" class="btn-remove" aria-label="刪除這台車輛"><i class="ph ph-trash"></i></button>
+                <h3 class="event-title">活動 1</h3>
+                <button type="button" class="btn-remove btn-remove-event" aria-label="刪除這個活動"><i class="ph ph-trash"></i></button>
+            </div>
+
+            <div class="form-group">
+                <label data-for="event-name">活動名稱</label>
+                <input type="text" class="event-name" data-field="event-name" placeholder="請輸入活動名稱" required>
+            </div>
+
+            <div class="form-group">
+                <label data-for="event-date">活動日期</label>
+                <div class="date-row">
+                    <input type="date" class="event-date" data-field="event-date" required>
+                    <input type="text" class="event-weekday" data-field="event-weekday" placeholder="星期()" readonly>
                 </div>
             </div>
 
             <div class="form-group">
+                <label data-for="event-campus">停車校區</label>
+                <select class="event-campus" data-field="event-campus" required>
+                    <option value="">請選擇停車校區</option>
+                    <option value="博愛校區">博愛校區</option>
+                    <option value="天母校區">天母校區</option>
+                </select>
+            </div>
+
+            <div class="vehicle-list"></div>
+            <button type="button" class="btn-add-vehicle"><i class="ph ph-plus"></i> 在這個活動新增車輛</button>
+        </div>
+    </template>
+
+    <!-- 車輛卡片的「模具」：放在活動卡的 .vehicle-list 裡 -->
+    <template id="vehicle-template">
+        <div class="vehicle-card">
+            <div class="card-header">
+                <h4 class="vehicle-title">車輛 1</h4>
+                <button type="button" class="btn-remove btn-remove-vehicle" aria-label="刪除這台車輛"><i class="ph ph-trash"></i></button>
+            </div>
+
+            <div class="form-group">
                 <label data-for="vehicle-plate">車號</label>
-                <input type="text" class="vehicle-plate" data-field="vehicle-plate" placeholder="ABC-1234" autocapitalize="characters"
+                <input type="text" class="vehicle-plate" data-field="vehicle-plate" data-plate placeholder="ABC-1234" autocapitalize="characters"
                        pattern="[A-Za-z0-9]{2,4}-[A-Za-z0-9]{2,4}" title="格式範例：ABC-1234" required>
             </div>
 
@@ -278,8 +249,64 @@
                 <label data-for="vehicle-time">進入校區時間</label>
                 <div class="date-row">
                     <input type="time" class="vehicle-time" data-field="vehicle-time" required>
-                    <input type="text" class="vehicle-date" data-field="vehicle-date" placeholder="自動帶入 yyyy/mm/dd" readonly>
+                    <input type="text" class="vehicle-date" data-field="vehicle-date" placeholder="自動帶入活動日期" readonly>
                 </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- 確認頁：一個活動一張卡，車輛列在卡片裡 -->
+    <!-- 每一行的 data-source 由 JS 填入：對應到第 2 步哪個輸入框（按 ✏️ 修改時，改的就是那個輸入框） -->
+    <template id="confirm-event-template">
+        <div class="card confirm-event">
+            <div class="card-header">
+                <h3 class="event-title"></h3>
+                <button type="button" class="btn-delete btn-delete-event" aria-label="刪除這個活動"><i class="ph ph-trash"></i></button>
+            </div>
+            <div class="confirm-row" data-field="event-name">
+                <span class="confirm-label">活動名稱：</span>
+                <span class="confirm-value" data-key="eventName"></span>
+                <button type="button" class="btn-edit" aria-label="修改活動名稱"><i class="ph ph-note-pencil"></i></button>
+            </div>
+            <div class="confirm-row" data-field="event-date">
+                <span class="confirm-label">活動日期：</span>
+                <span class="confirm-value" data-key="eventDate"></span>
+                <button type="button" class="btn-edit" aria-label="修改活動日期"><i class="ph ph-note-pencil"></i></button>
+            </div>
+            <div class="confirm-row" data-field="event-campus">
+                <span class="confirm-label">停車校區：</span>
+                <span class="confirm-value" data-key="campus"></span>
+                <button type="button" class="btn-edit" aria-label="修改停車校區"><i class="ph ph-note-pencil"></i></button>
+            </div>
+            <div class="confirm-vehicles"></div>
+        </div>
+    </template>
+
+    <template id="confirm-vehicle-template">
+        <div class="confirm-vehicle">
+            <div class="card-header">
+                <h4 class="vehicle-title"></h4>
+                <button type="button" class="btn-delete btn-delete-vehicle" aria-label="刪除車輛"><i class="ph ph-trash"></i></button>
+            </div>
+            <div class="confirm-row" data-field="vehicle-plate">
+                <span class="confirm-label">車牌號碼：</span>
+                <span class="confirm-value" data-key="plate"></span>
+                <button type="button" class="btn-edit" aria-label="修改車牌號碼"><i class="ph ph-note-pencil"></i></button>
+            </div>
+            <div class="confirm-row" data-field="vehicle-owner">
+                <span class="confirm-label">車主姓名：</span>
+                <span class="confirm-value" data-key="owner"></span>
+                <button type="button" class="btn-edit" aria-label="修改車主姓名"><i class="ph ph-note-pencil"></i></button>
+            </div>
+            <div class="confirm-row" data-field="vehicle-phone">
+                <span class="confirm-label">聯絡電話：</span>
+                <span class="confirm-value" data-key="phone"></span>
+                <button type="button" class="btn-edit" aria-label="修改聯絡電話"><i class="ph ph-note-pencil"></i></button>
+            </div>
+            <div class="confirm-row" data-field="vehicle-time">
+                <span class="confirm-label">進入時間：</span>
+                <span class="confirm-value" data-key="entryTime"></span>
+                <button type="button" class="btn-edit" aria-label="修改進入時間"><i class="ph ph-note-pencil"></i></button>
             </div>
         </div>
     </template>
@@ -287,7 +314,9 @@
 
 
     <script src="../js/main.js"></script>
+    <script src="../js/mailToast.js"></script>
     <script src="../js/mail.js"></script>
+    <script src="../js/data.js"></script>
     <script src="../js/applyPage.js"></script>
 </body>
 </html>

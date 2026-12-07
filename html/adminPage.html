@@ -10,6 +10,7 @@
     
     <link rel="stylesheet" href="../css/global.css">
     <link rel="stylesheet" href="../css/adminPage.css">
+    <link rel="stylesheet" href="../css/mailToast.css">
 </head>
 <body>
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
@@ -45,7 +46,7 @@
                 <div>
                     <p class="page-eyebrow">ADMIN DASHBOARD</p>
                     <h2>管理員儀表板</h2>
-                    <p class="page-subtitle">共 <span id="total-count">0</span> 件，待審核 <span id="pending-count">0</span> 件</p>
+                    <p class="page-subtitle">共 <span id="total-count">0</span> 個活動，待審核 <span id="pending-count">0</span> 個（每個活動分開審核）</p>
                 </div>
                 <button type="button" class="btn-logout" id="btn-logout"><i class="ph ph-sign-out"></i> 登出</button>
             </div>
@@ -89,11 +90,12 @@
         </section>
 
 
+        <!-- ===== 畫面 3：一張申請的詳細資料：申請人資料 + 每個活動各一張卡（各自審核） ===== -->
         <section id="view-detail" hidden>
             <a href="adminPage.html" class="back-link"><i class="ph ph-caret-left"></i> 返回清單</a>
 
             <div class="page-header">
-                <h2 data-key="eventName"></h2>
+                <h2 data-key="title"></h2>
                 <p class="page-subtitle" data-key="idText"></p>
             </div>
 
@@ -102,44 +104,18 @@
                 <p class="detail-value" data-key="unitApplicant"></p>
                 <p class="detail-label">申請人 Email</p>
                 <p class="detail-value" data-key="email"></p>
-                <p class="detail-label">活動日期與校區</p>
-                <p class="detail-value" data-key="dateCampus"></p>
+                <p class="detail-label">送出時間</p>
+                <p class="detail-value" data-key="submittedText"></p>
                 <p class="detail-label">備註</p>
                 <p class="detail-value" data-key="remark"></p>
             </div>
 
-            <div class="card detail-card">
-                <p class="detail-label" data-key="vehicleTitle"></p>
-                <ul class="vehicle-lines" id="detail-vehicles"></ul>
-            </div>
+            <div id="detail-events"></div>
 
             <div class="card detail-card">
                 <p class="detail-label">申請人簽名</p>
                 <img class="signature-img" id="detail-signature" alt="申請人簽名" hidden>
                 <p class="detail-value" id="no-signature">（未簽名）</p>
-            </div>
-
-            <div class="card detail-card">
-                <h3 class="timeline-title">簽核進度</h3>
-                <ol class="timeline">
-                    <li class="tl-step" id="tl-submit">
-                        <span class="tl-icon"></span>
-                        <div><p class="tl-title">申請人已送出</p><p class="tl-desc"></p></div>
-                    </li>
-                    <li class="tl-step" id="tl-review">
-                        <span class="tl-icon"></span>
-                        <div><p class="tl-title">單位主管審核</p><p class="tl-desc"></p></div>
-                    </li>
-                    <li class="tl-step" id="tl-archive">
-                        <span class="tl-icon"></span>
-                        <div><p class="tl-title">總務處系統建檔</p><p class="tl-desc"></p></div>
-                    </li>
-                </ol>
-            </div>
-
-            <div class="review-actions" id="review-actions">
-                <button type="button" class="btn-danger" id="btn-reject">退件</button>
-                <button type="button" class="btn-dark" id="btn-approve">核准通過</button>
             </div>
         </section>
     </main>
@@ -151,7 +127,7 @@
                 <h3 data-key="eventName"></h3>
                 <span class="status-badge" data-key="statusText"></span>
             </div>
-            <p class="admin-unit" data-key="unit"></p>
+            <p class="admin-unit"><span data-key="eventCode"></span>・<span data-key="unit"></span></p>
             <ul class="info-list">
                 <li><i class="ph ph-user"></i> 申請人：<span data-key="applicant"></span></li>
                 <li><i class="ph ph-calendar-blank"></i> 活動：<span data-key="date"></span><span class="expired-tag" hidden>已過期</span></li>
@@ -161,6 +137,44 @@
         </a>
     </template>
 
+    <!-- 詳細頁：一個活動一張卡的模具（活動資料、車輛、簽核進度、審核按鈕都在裡面） -->
+    <template id="detail-event-template">
+        <section class="card detail-card detail-event">
+            <div class="admin-item-header">
+                <h3 class="detail-event-title" data-key="eventTitle"></h3>
+                <span class="status-badge" data-key="statusText"></span>
+            </div>
+            <p class="detail-label">活動日期</p>
+            <p class="detail-value" data-key="dateText"></p>
+            <p class="detail-label">停車校區</p>
+            <p class="detail-value" data-key="campus"></p>
+            <p class="detail-label" data-key="vehicleTitle"></p>
+            <ul class="vehicle-lines"></ul>
+
+            <h4 class="timeline-title">簽核進度</h4>
+            <ol class="timeline">
+                <li class="tl-step" data-step="submit">
+                    <span class="tl-icon"></span>
+                    <div><p class="tl-title">申請人已送出</p><p class="tl-desc"></p></div>
+                </li>
+                <li class="tl-step" data-step="review">
+                    <span class="tl-icon"></span>
+                    <div><p class="tl-title">單位主管審核</p><p class="tl-desc"></p></div>
+                </li>
+                <li class="tl-step" data-step="archive">
+                    <span class="tl-icon"></span>
+                    <div><p class="tl-title">總務處系統建檔</p><p class="tl-desc"></p></div>
+                </li>
+            </ol>
+
+            <!-- 只有待審核的活動才顯示；data-action 告訴 JS 按的是哪一個 -->
+            <div class="review-actions">
+                <button type="button" class="btn-danger" data-action="rejected">退件</button>
+                <button type="button" class="btn-dark" data-action="approved">核准通過</button>
+            </div>
+        </section>
+    </template>
+
     <!-- 車輛一行的模具 -->
     <template id="vehicle-line-template">
         <li><strong data-key="plate"></strong><p class="detail-label" data-key="sub"></p></li>
@@ -168,6 +182,7 @@
 
 
     <script src="../js/main.js"></script>
+    <script src="../js/mailToast.js"></script>
     <script src="../js/data.js"></script>
     <script src="../js/adminPage.js"></script>
 </body>

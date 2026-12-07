@@ -166,6 +166,34 @@
 .current .tl-title  { color: #f59e0b; }
 .rejected .tl-title { color: #ef4444; }
 
+/* ===== 詳細頁：一個活動一張卡 ===== */
+.detail-event {
+    border-top: 4px solid #3b82f6;          /* 和申請頁的活動卡一樣：上緣藍線代表「一個活動」 */
+    scroll-margin-top: 80px;                /* 捲動到這張卡時，上面留空間給導航欄 */
+}
+
+.detail-event-title {
+    margin: 0;
+    font-size: 18px;
+}
+
+.detail-event .admin-item-header {
+    margin-bottom: 14px;
+}
+
+.detail-event .vehicle-lines {
+    margin-bottom: 16px;
+}
+
+.detail-event .timeline-title {
+    margin-top: 4px;
+}
+
+.detail-event.focused {                     /* 從清單點進來的那個活動：外框亮起來 */
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
 /* ===== 審核按鈕 ===== */
 .review-actions {
     display: flex;

@@ -1,20 +1,25 @@
 [
     {
         "id": "UT-261120-01",
-        "status": "pending",
+        "status": "approved",
         "applicant": "王小明",
         "unit": "資訊科學系",
         "eventDate": "2026-12-05",
         "email": "ming@example.com",
         "eventName": "校慶園遊會",
-        "campus": "博愛校區",
         "vehicles": [
-            { "plate": "ABC-1234", "owner": "陳教授", "phone": "0912-345678", "entryTime": "08:00" }
+            {
+                "plate": "ABC-1234",
+                "owner": "陳教授",
+                "phone": "0912-345678",
+                "entryTime": "08:00",
+                "campus": "博愛校區"
+            }
         ],
         "remark": "",
         "signature": "",
         "submittedAt": "2026-11-20T08:00:00.000Z",
-        "reviewedAt": null,
+        "reviewedAt": "2026-12-07T04:16:18.299Z",
         "reviewNote": ""
     },
     {
@@ -25,10 +30,21 @@
         "eventDate": "2026-12-12",
         "email": "hua@example.com",
         "eventName": "畢業成果展",
-        "campus": "天母校區",
         "vehicles": [
-            { "plate": "XYZ-5678", "owner": "張老師", "phone": "0922-111222", "entryTime": "09:30" },
-            { "plate": "QQ-777", "owner": "李主任", "phone": "0933-444555", "entryTime": "13:00" }
+            {
+                "plate": "XYZ-5678",
+                "owner": "張老師",
+                "phone": "0922-111222",
+                "entryTime": "09:30",
+                "campus": "天母校區"
+            },
+            {
+                "plate": "QQ-777",
+                "owner": "李主任",
+                "phone": "0933-444555",
+                "entryTime": "13:00",
+                "campus": "天母校區"
+            }
         ],
         "remark": "需要靠近電梯的車位",
         "signature": "",
@@ -44,9 +60,14 @@
         "eventDate": "2026-11-25",
         "email": "wen@example.com",
         "eventName": "系際籃球賽",
-        "campus": "博愛校區",
         "vehicles": [
-            { "plate": "ABC-5478", "owner": "陳大文", "phone": "0955-666777", "entryTime": "17:00" }
+            {
+                "plate": "ABC-5478",
+                "owner": "陳大文",
+                "phone": "0955-666777",
+                "entryTime": "17:00",
+                "campus": "博愛校區"
+            }
         ],
         "remark": "",
         "signature": "",
@@ -62,9 +83,14 @@
         "eventDate": "2026-11-25",
         "email": "wen@example.com",
         "eventName": "校慶園遊會",
-        "campus": "博愛校區",
         "vehicles": [
-            { "plate": "ABC-1234", "owner": "陳教授", "phone": "0912-345678", "entryTime": "08:00" }
+            {
+                "plate": "ABC-1234",
+                "owner": "陳教授",
+                "phone": "0912-345678",
+                "entryTime": "08:00",
+                "campus": "博愛校區"
+            }
         ],
         "remark": "",
         "signature": "",

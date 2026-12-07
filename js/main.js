@@ -104,3 +104,24 @@ function addModeSwitch() {
             : path.replace(/\/(html\/|index\.html$|$)/, "/webDemo/$1");
     });
 }
+
+
+// ===== 車號自動補上「-」 =====
+// 有 data-plate 屬性的輸入框：自動轉大寫，打完前三個字就自動補上 -（例如 ABC → ABC-）
+// 用事件委派監聽整個網頁，之後才產生的輸入框（新增的車輛卡片、確認頁的修改框）也有效
+document.addEventListener("input", (event) => {
+    const input = event.target;
+    if (!input.matches("[data-plate]")) return;
+
+    // 只留下英文、數字和 -，並轉成大寫
+    let value = input.value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+
+    // 正在打字或貼上（不是按 Backspace 刪除），而且還沒有 -：
+    //   剛好三個字 → 後面補上 -（ABC → ABC-）
+    //   超過三個字 → 在第三個字後面插入 -（貼上 ABC1234 → ABC-1234）
+    // （刪除時不補，不然 ABC- 按 Backspace 會一直被補回來）
+    const deleting = event.inputType && event.inputType.startsWith("delete");
+    if (!deleting && /^[A-Z0-9]{3,}$/.test(value)) value = value.slice(0, 3) + "-" + value.slice(3);
+
+    if (value !== input.value) input.value = value;
+});

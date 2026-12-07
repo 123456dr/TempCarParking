@@ -3,7 +3,7 @@
 //
 // 兩種查詢方式：
 //   車主查詢：車號 + 車主電話後三碼 → 只看到有自己這台車的申請，不能撤回
-//   申請人查詢：申請單號 + Email → 列出這個 Email 名下尚未過期的申請，可以撤回
+//   申請人查詢：申請單號 + Email → 列出這個 Email 名下尚未過期的活動，每個活動可以分開撤回
 //
 // 驗證、錯誤次數限制、撤回都在 server.js 裡做，瀏覽器這邊改不到
 // =================================================================
@@ -27,11 +27,12 @@ tabs.owner.addEventListener("click", () => switchTab("owner"));
 tabs.applicant.addEventListener("click", () => switchTab("applicant"));
 
 
-// 顯示「共找到 N 筆申請」（放在結果區最上面）
+// 顯示「共找到 N 個活動」（放在結果區最上面）
+// 一張申請可以有好幾個活動，每個活動分開審核，所以結果是「一個活動一張卡片」
 function showCount(box, count) {
     const p = document.createElement("p");
     p.className = "result-count";
-    p.textContent = `共找到 ${count} 筆申請`;
+    p.textContent = `共找到 ${count} 個活動`;
     box.appendChild(p);
 }
 
@@ -65,16 +66,16 @@ ownerForm.addEventListener("submit", async (event) => {
     ownerError.textContent = found.length ? "" : "查無資料，請確認車號與電話後三碼是否正確。";
     if (found.length) showCount(ownerResult, found.length);
 
-    found.forEach(app => {
+    found.forEach(ev => {                                          // 每一筆是一個活動裡的這台車
         const card = cloneTemplate("owner-template");
         fillKeys(card, {
-            ...app,
-            statusText: STATUS_TEXT[app.status],
-            date: dateText(app.eventDate),
-            applicantUnit: `${app.unit}（${app.applicant}）`,
-            note: app.status === "rejected" ? "退件原因：" + app.reviewNote : "",
+            ...ev,
+            statusText: STATUS_TEXT[ev.status],
+            date: dateText(ev.eventDate),
+            applicantUnit: `${ev.unit}（${ev.applicant}）`,
+            note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
         });
-        card.querySelector(".status-badge").classList.add("status-" + app.status);
+        card.querySelector(".status-badge").classList.add("status-" + ev.status);
         ownerResult.appendChild(card);
     });
 });
@@ -110,23 +111,24 @@ async function searchApplicant() {
     applicantError.textContent = list.length ? "" : "目前沒有尚未過期的申請。";
     if (list.length) showCount(applicantResult, list.length);
 
-    list.forEach(app => {
+    list.forEach(ev => {                                           // 每一筆是一個活動
         const card = cloneTemplate("applicant-template");
         fillKeys(card, {
-            ...app,
-            idText: "單號 " + app.id,
-            statusText: STATUS_TEXT[app.status],
-            applicantUnit: `${app.applicant}（${app.unit}）`,
-            date: dateText(app.eventDate),
-            vehicleText: app.vehicles.map(v => `${v.plate}（${v.entryTime} 進入）`).join("、"),
-            note: app.status === "rejected" ? "退件原因：" + app.reviewNote : "",
+            ...ev,
+            idText: `單號 ${ev.id}・活動 ${ev.no}`,
+            statusText: STATUS_TEXT[ev.status],
+            applicantUnit: `${ev.applicant}（${ev.unit}）`,
+            date: dateText(ev.eventDate),
+            vehicleText: ev.vehicles.map(v => `${v.plate}（${v.entryTime} 進入）`).join("、"),
+            note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
         });
-        card.querySelector(".status-badge").classList.add("status-" + app.status);
+        card.querySelector(".status-badge").classList.add("status-" + ev.status);
 
         // 待審核、已核准才可以撤回；已退件、已取消的不顯示按鈕
         const cancelBtn = card.querySelector(".btn-cancel");
-        cancelBtn.hidden = !["pending", "approved"].includes(app.status);
-        cancelBtn.dataset.id = app.id;                             // 撤回鈕記住自己是哪一筆
+        cancelBtn.hidden = !["pending", "approved"].includes(ev.status);
+        cancelBtn.dataset.id = ev.id;                              // 撤回鈕記住自己是哪張申請的第幾個活動
+        cancelBtn.dataset.no = ev.no;
         applicantResult.appendChild(card);
     });
 }
@@ -142,18 +144,20 @@ applicantForm.addEventListener("submit", (event) => {
 applicantResult.addEventListener("click", async (event) => {
     const btn = event.target.closest(".btn-cancel");
     if (!btn) return;
-    if (!confirm("確定要撤回這筆申請嗎？撤回後無法恢復，系統會通知管理員。")) return;
+    if (!confirm(`確定要撤回活動 ${btn.dataset.no} 嗎？撤回後無法恢復，系統會通知管理員；同一張申請的其他活動不受影響。`)) return;
 
+    let result;
     try {
         // 一起送出查詢時的單號和 Email，伺服器會再驗證一次才撤回
-        await api("POST", "/api/applications/" + encodeURIComponent(btn.dataset.id) + "/cancel",
+        // 網址：/api/applications/單號/events/活動編號/cancel
+        result = await api("POST", `/api/applications/${encodeURIComponent(btn.dataset.id)}/events/${btn.dataset.no}/cancel`,
             { serial: lastSerial, email: lastEmail });
     } catch (error) {
         alert(error.message);
         return;
     }
-    alert("已撤回申請，確認信已寄到您的 Email，管理員也會收到通知。");
-    searchApplicant();                                             // 重新查詢，狀態會變成「已取消申請」
+    showMailToasts(result.mails);                                  // 右下角跳出寄給管理員、寄給自己的兩封通知
+    searchApplicant();                                             // 重新查詢，這個活動的狀態會變成「已取消申請」
 });
 
 

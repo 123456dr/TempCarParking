@@ -24,9 +24,9 @@
 // 把印出來的 salt 和 hash 貼到下面，取代舊的值。密碼請用 12 個字以上、混合大小寫和數字。
 const ADMIN_AUTH = {
     user: "admin",
-    salt: "59dbf83507ed9ba02dbaa16feec8d0c9",
+    salt: "868718e20252e9b6236e32742e61a596",
     iterations: 310000,
-    hash: "01ba135b0b938ed1e4577775b7c7334439e72391919e92df1ab4da0de2d12942",
+    hash: "3bb1dbb3fe05fd4518bc4c25922074d794f1e2be3d676b7f45658a725909427a",
 };
 
 // 登入後多久自動登出（分鐘）

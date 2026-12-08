@@ -363,6 +363,10 @@ body.has-fixed-contact-footer {
         flex-direction: column;
     }
 
+    .has-fixed-contact-footer > .page {
+        width: 100%;
+    }
+
     .has-fixed-contact-footer .contact-footer {
         position: static;                       /* 取消固定，跟著內容排在最後 */
         margin-top: auto;                       /* 內容很少時，頁尾仍貼在畫面底部 */

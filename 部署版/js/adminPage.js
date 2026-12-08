@@ -1,5 +1,5 @@
 // =================================================================
-// adminPage.js：管理員頁
+// adminPage.js（部署 DEMO 版）：管理員頁
 //
 // 這一頁有三個畫面，同一時間只會顯示一個：
 //   1. 登入畫面（view-login）：還沒登入時
@@ -9,109 +9,68 @@
 // 一張申請可以有好幾個活動，審核是「以活動為單位」：
 //   清單：一個活動一張卡片（同一張申請的活動會分開列出）
 //   詳細頁：整張申請的資料 + 每個活動各自的車輛、簽核進度、核准 / 退件按鈕
+//
+// 和網頁 DEMO 版的差別：
+//   帳密存在伺服器的 .env，比對也在 server.js 裡做，這個檔案完全沒有密碼。
+//   登入成功後伺服器給一張隨機的「登入憑證」（token），之後每次要資料都帶著它，
+//   伺服器檢查憑證有效才給資料，所以在 F12 自己亂加登入紀錄也拿不到任何資料。
 // =================================================================
 
-
-// ===== 管理員帳號 =====
-// 程式裡不存放密碼本身，只存放「密碼經過 PBKDF2 運算後的結果」（稱為雜湊值）。
-//   - 同樣的密碼永遠算出同樣的結果，但無法從結果反推回密碼
-//   - salt（鹽）：一串隨機值，混進密碼一起算，讓別人無法用事先算好的表格查密碼
-//   - iterations（次數）：重複運算 31 萬次，讓猜密碼的人每猜一次都要花很多時間
-// 所以程式碼放上 GitHub，別人看得到雜湊值，也很難猜出密碼。
-//
-// 想換密碼：打開管理員頁，在 F12 的 Console 輸入
-//   await makeAdminHash("你的新密碼")
-// 把印出來的 salt 和 hash 貼到下面，取代舊的值。密碼請用 12 個字以上、混合大小寫和數字。
-const ADMIN_AUTH = {
-    user: "admin",
-    salt: "868718e20252e9b6236e32742e61a596",
-    iterations: 310000,
-    hash: "3bb1dbb3fe05fd4518bc4c25922074d794f1e2be3d676b7f45658a725909427a",
-};
-
-// 登入後多久自動登出（分鐘）
-const SESSION_MINUTES = 30;
-
-// 讀取網址裡的 ?id=...
-// 例如 adminPage.html?id=UT-261120-01 → "UT-261120-01"；沒有的話是 null
+// 讀取網址裡的 ?id=...，例如 adminPage.html?id=UT-261120-01 → "UT-261120-01"；沒有就是 null
 const params = new URLSearchParams(location.search);
 const currentId = params.get("id");
 const currentNo = Number(params.get("no")) || null;                 // 從清單點進來的是第幾個活動
 
 
-// 把密碼用 PBKDF2 算成雜湊值（一長串 0～9、a～f 的文字）
-// 用的是瀏覽器內建的加密功能 crypto.subtle（只在 https、localhost、127.0.0.1 下可用）
-async function hashPassword(password, saltHex, iterations) {
-    const toBytes = hex => new Uint8Array(hex.match(/../g).map(h => parseInt(h, 16)));   // 16 進位文字 → 位元組
-    const key = await crypto.subtle.importKey(
-        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
-    );
-    const bits = await crypto.subtle.deriveBits(
-        { name: "PBKDF2", hash: "SHA-256", salt: toBytes(saltHex), iterations }, key, 256
-    );
-    return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");   // 位元組 → 16 進位文字
-}
-
-// 換密碼用的工具：產生新的 salt，算出新密碼的雜湊值，印在 Console
-async function makeAdminHash(newPassword) {
-    const salt = [...crypto.getRandomValues(new Uint8Array(16))]
-        .map(b => b.toString(16).padStart(2, "0")).join("");      // 隨機產生 16 個位元組當作 salt
-    const hash = await hashPassword(newPassword, salt, ADMIN_AUTH.iterations);
-    console.log("把下面兩行貼到 adminPage.js 的 ADMIN_AUTH 裡：");
-    console.log(`salt: "${salt}",`);
-    console.log(`hash: "${hash}",`);
-}
-
-
-// ===== 切換畫面：只顯示指定的那一個，其他藏起來 =====
+// ===== 切換畫面：只顯示指定的那一個 =====
 function show(viewId) {
     ["view-login", "view-list", "view-detail"].forEach(id => {
-        document.getElementById(id).hidden = id !== viewId;        // 不是指定的畫面 → hidden = true（藏起來）
+        document.getElementById(id).hidden = id !== viewId;
     });
+}
+
+// 伺服器回答「請先登入」（401）→ 丟掉舊憑證、回到登入畫面
+// 其他錯誤 → 跳出訊息
+function handleError(error) {
+    if (error.status === 401) {
+        sessionStorage.removeItem("adminToken");
+        document.getElementById("login-error").textContent = "登入已過期，請重新登入";
+        show("view-login");
+        return;
+    }
+    alert(error.message);
 }
 
 
 // ===== 登入 / 登出 =====
 
-// 有沒有登入？看 sessionStorage 裡的登入時間，而且還沒超過 SESSION_MINUTES 分鐘
-// sessionStorage 和 localStorage 用法一樣，差別是「關掉分頁就會清空」，等於自動登出
-function isLoggedIn() {
-    const loginAt = Number(sessionStorage.getItem("adminLoginAt"));   // 登入的時間（毫秒）；沒有就是 0
-    return loginAt > 0 && Date.now() - loginAt < SESSION_MINUTES * 60 * 1000;
-}
-
 // 按下「登入」
 document.getElementById("login-form").addEventListener("submit", async (event) => {
     event.preventDefault();                                        // 擋住表單預設的重新整理
     const errorEl = document.getElementById("login-error");
+    errorEl.textContent = "";
 
-    // 錯太多次 → 先暫停
-    const wait = lockRemaining("login");
-    if (wait > 0) {
-        errorEl.textContent = `嘗試次數過多，請 ${wait} 秒後再試`;
-        return;
+    try {
+        const { token } = await api("POST", "/api/login", {
+            user: document.getElementById("login-user").value.trim(),
+            pass: document.getElementById("login-pass").value,
+        });
+        sessionStorage.setItem("adminToken", token);               // 存起來，之後每次呼叫 API 都會帶上
+        document.getElementById("login-pass").value = "";          // 清掉輸入框裡的密碼
+        start();
+    } catch (error) {
+        errorEl.textContent = error.message;                       // 「帳號或密碼錯誤」或「請 60 秒後再試」
     }
-
-    const user = document.getElementById("login-user").value.trim();
-    const pass = document.getElementById("login-pass").value;
-
-    // 把輸入的密碼用同樣的方法算成雜湊值，再和正確的雜湊值比對
-    const passHash = await hashPassword(pass, ADMIN_AUTH.salt, ADMIN_AUTH.iterations);
-    if (user !== ADMIN_AUTH.user || passHash !== ADMIN_AUTH.hash) {
-        recordFailure("login");
-        errorEl.textContent = "帳號或密碼錯誤";                     // 不說是帳號錯還是密碼錯，別人就無法分開猜
-        return;
-    }
-
-    clearFailures("login");
-    sessionStorage.setItem("adminLoginAt", Date.now());            // 記下登入時間
-    document.getElementById("login-pass").value = "";              // 清掉輸入框裡的密碼
-    start();                                                       // 重新判斷要顯示哪個畫面
 });
 
-// 按下「登出」
-document.getElementById("btn-logout").addEventListener("click", () => {
-    sessionStorage.removeItem("adminLoginAt");                     // 移除登入時間
+// 按下「登出」：請伺服器作廢憑證，再清掉自己存的那份
+document.getElementById("btn-logout").addEventListener("click", async () => {
+    try {
+        await api("POST", "/api/logout");
+    } catch {
+        // 伺服器關掉了也沒關係，照樣登出
+    }
+    sessionStorage.removeItem("adminToken");
     location.href = "adminPage.html";                              // 回到沒有 ?id= 的網址
 });
 
@@ -159,7 +118,11 @@ function restoreFilters() {
 }
 
 async function showList() {
-    allEvents = flattenEvents(await loadAll());                    // 讀取全部申請，再攤平成一個活動一筆
+    try {
+        allEvents = flattenEvents(await api("GET", "/api/applications"));   // 向伺服器要全部申請（要登入才拿得到），再攤平成一個活動一筆
+    } catch (error) {
+        return handleError(error);
+    }
     show("view-list");
     renderList();
 }
@@ -320,11 +283,15 @@ function fillTimeline(box, app, ev) {
 
 // 顯示一張申請的詳細資料；focusNo：要捲到、標示出來的活動編號
 async function showDetail(focusNo = currentNo) {
-    // 在全部申請中，找出單號和網址相同的那一筆
-    const app = (await loadAll()).find(item => item.id === currentId);
-    if (!app) {
-        alert("找不到這筆申請，可能單號有誤");
-        return location.replace("adminPage.html");                 // 回到清單（replace：不留在「上一頁」紀錄裡）
+    let app;
+    try {
+        app = await api("GET", "/api/applications/" + encodeURIComponent(currentId));
+    } catch (error) {
+        if (error.status === 404) {                                // 找不到 → 回到清單
+            alert(error.message);
+            return location.replace("adminPage.html");
+        }
+        return handleError(error);
     }
     show("view-detail");
 
@@ -383,45 +350,22 @@ async function showDetail(focusNo = currentNo) {
 
 // ===== 審核某個活動：status 是 "approved"（核准）或 "rejected"（退件） =====
 async function review(no, status) {
-    if (!isLoggedIn()) return start();                             // 登入已過期 → 回到登入畫面
-
-    let note = "";                                                 // 退件原因
+    let note = "";
     if (status === "rejected") {
-        note = prompt(`請輸入活動 ${no} 的退件原因：`);             // 跳出輸入框
+        note = prompt(`請輸入活動 ${no} 的退件原因：`);
         if (note === null) return;                                 // 按了「取消」
-        if (!note.trim()) return alert("退件一定要填寫原因");
     } else if (!confirm(`確定核准活動 ${no}？（同一張申請的其他活動不受影響）`)) {
-        return;                                                    // 核准前再確認一次，按取消就不做
+        return;
     }
 
-    const list = await loadAll();
-    const app = list.find(item => item.id === currentId);
-    const ev = app && app.events.find(item => item.no === no);    // 這張申請的第幾個活動
-
-    // 審核前再檢查一次：這個活動可能剛好被申請人撤回，或已經在其他分頁審核過了
-    if (!ev || ev.status !== "pending") {
-        alert("這個活動已審核過或已被申請人撤回，畫面將更新");
-        return showDetail(no);
+    try {
+        // 網址：/api/applications/單號/events/活動編號；空白的退件原因交給伺服器檢查
+        const result = await api("PATCH", `/api/applications/${encodeURIComponent(currentId)}/events/${no}`, { status, note });
+        showMailToasts(result.mails);                              // 右下角跳出寄給申請人和管理員的通知
+    } catch (error) {
+        handleError(error);
     }
-
-    // ev 就是 list 裡面那個物件本身，所以改 ev，list 也一起改了
-    ev.status = status;
-    ev.reviewedAt = new Date().toISOString();                      // 記錄審核時間
-    ev.reviewNote = note.trim();
-    saveAll(list);                                                 // 整份存回 localStorage
-
-    // 模擬寄信：審核結果同時寄給申請人和管理員（mail.js）
-    const approved = status === "approved";
-    sendMail(status, [app.email, ADMIN_EMAIL],
-        `【臨時停車申請】活動${approved ? "已核准" : "已退件"}（單號 ${app.id}・活動 ${ev.no}）`, [
-            `${app.applicant} 您好：`,
-            approved ? "以下活動已審核通過，活動當日請依登記的時間進入校區。" : `以下活動已退件，原因：${ev.reviewNote}`,
-            "",
-            ...appSummary(app, [ev]),
-            "",
-            "（同一張申請的其他活動會分開審核；此信同時寄給管理員留存）",
-        ]);
-    showDetail(no);                                                // 重新顯示最新狀態，並停在剛剛審核的活動
+    showDetail(no);                                                // 重新抓最新狀態，並停在剛剛審核的活動
 }
 
 // 審核按鈕是 JS 產生的（每個活動一組）→ 監聽外層（事件委派）
@@ -434,12 +378,12 @@ document.getElementById("detail-events").addEventListener("click", (event) => {
 
 // ===== 啟動：決定要顯示哪個畫面 =====
 function start() {
-    if (!isLoggedIn()) return show("view-login");                  // 沒登入（或超過時間）→ 只能看到登入畫面
-    restoreFilters();                                              // 把上次選的篩選條件選回去
+    if (!sessionStorage.getItem("adminToken")) return show("view-login");   // 沒有憑證 → 登入畫面
+    restoreFilters();
     if (currentId) {
-        showDetail();                                              // 網址有 ?id= → 詳細資料
+        showDetail();
     } else {
-        showList();                                                // 沒有 → 申請清單
+        showList();
     }
 }
 

@@ -277,12 +277,7 @@ body {
     color: var(--text-muted);
 }
 
-/* ===== 版本標籤與切換（雙擊 UT 圖示） ===== */
-.logo-icon {
-    cursor: pointer;
-    user-select: none;                      /* 雙擊時不要選取到文字 */
-}
-
+/* ===== 版本標籤 ===== */
 .mode-tag {
     margin-left: 4px;
     padding: 0 6px;
@@ -350,6 +345,23 @@ body.has-fixed-contact-footer {
     bottom: 0;
     z-index: 10;
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 手機版：固定在畫面底部的頁尾會一直蓋住約 80px 的內容，
+   所以螢幕寬度 768px 以下改成「放在頁面最後面」，滑到底才看得到（和申請頁一樣） */
+@media (max-width: 768px) {
+    body.has-fixed-contact-footer {
+        padding-bottom: 0;                      /* 不用再替固定頁尾留空間 */
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .has-fixed-contact-footer .contact-footer {
+        position: static;                       /* 取消固定，跟著內容排在最後 */
+        margin-top: auto;                       /* 內容很少時，頁尾仍貼在畫面底部 */
+    }
 }
 
 .contact-footer ul {

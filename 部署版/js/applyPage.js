@@ -480,33 +480,8 @@ step4.addEventListener("keydown", (event) => {
     if (event.key === "Escape") endEdit(row);
 });
 
-// ===== 送出：存進 localStorage（讀寫用 data.js 的 loadAll / saveAll） =====
-
-// 產生單號：UT-年月日-今天第幾筆，例如 UT-261202-01
-// 找出今天已經用過的最大流水號，新單號 = 最大號 + 1
-function makeId(list) {
-    const now = new Date();
-    const pad = n => String(n).padStart(2, "0");
-    const prefix = "UT-" + String(now.getFullYear()).slice(2) + pad(now.getMonth() + 1) + pad(now.getDate());
-    const usedNumbers = list
-        .filter(app => app.id.startsWith(prefix))                  // 只看今天的單號
-        .map(app => Number(app.id.slice(-2)));                     // "UT-261202-03" → 最後兩個字 "03" → 數字 3
-    return prefix + "-" + pad(Math.max(0, ...usedNumbers) + 1);    // 今天還沒有任何單號時，Math.max(0) = 0
-}
-
-// 重複申請檢查：同一台車、同一天、同一個校區，已經有一個「沒被退件、沒取消」的活動 → 擋下
-// 允許：同一台車在不同校區或不同日期
-function findDuplicate(list) {
-    const active = flattenEvents(list).filter(ev => !["rejected", "cancelled"].includes(ev.status));
-    for (const event of applyData.events) {
-        for (const v of event.vehicles) {
-            const same = active.find(ev => ev.eventDate === event.eventDate && ev.campus === event.campus
-                && ev.vehicles.some(o => o.plate === v.plate));
-            if (same) return `車號 ${v.plate} 在 ${event.eventDate} 已經登記過${event.campus}，不需要重複申請`;
-        }
-    }
-    return null;
-}
+// ===== 送出：交給伺服器存進 data/applications.json =====
+// 單號、送出時間、狀態都由伺服器產生（server.js），瀏覽器只負責把填好的資料送過去
 
 formStep4.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -521,54 +496,49 @@ formStep4.addEventListener("submit", async (event) => {
         return;
     }
 
-    const list = await loadAll();                                  // 讀出目前全部申請（含 seed.json 的預設資料）
-    const duplicate = findDuplicate(list);
-    if (duplicate) {
-        signError.textContent = duplicate;
-        return;
-    }
+    // 送出期間鎖住按鈕，避免連按送出好幾筆
+    const submitBtn = formStep4.querySelector(".btn-submit");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "送出中...";
 
-    // 依照 seed.json 的格式整理：兩層（申請 → 活動），每個活動各自有狀態、審核紀錄
+    // 依照資料檔的格式整理要送出的資料
     const record = {
-        id: makeId(list),
         applicant: applyData.applicant,
         unit: applyData.unit,
         email: applyData.email,
+        events: applyData.events,                                  // 兩層：每個活動裡有自己的車輛
         remark: document.getElementById("remark").value.trim(),
         signature: hasSigned ? signPad.toDataURL("image/png") : "",
-        submittedAt: new Date().toISOString(),
-        events: applyData.events.map((ev, i) => ({
-            no: i + 1,                                             // 活動編號：審核、撤回時用「單號 + 活動編號」找到它
-            eventName: ev.eventName,
-            eventDate: ev.eventDate,
-            campus: ev.campus,
-            status: "pending",
-            reviewedAt: null,
-            reviewNote: "",
-            cancelledAt: null,
-            vehicles: ev.vehicles,
-        })),
     };
-    list.push(record);
-    saveAll(list);                                                 // 陣列 → 字串存進 localStorage
 
-    // 模擬寄信：把申請單號和申請內容寄給申請人（mail.js）
-    sendMail("submitted", [record.email], `【臨時停車申請】已收到您的申請（單號 ${record.id}）`, [
-        `${record.applicant} 您好：`,
-        "我們已收到您的臨時停車申請，請保存申請單號，之後查詢或撤回申請都需要用到。",
-        "",
-        ...appSummary(record),
-        "",
-        "查詢或撤回：到「查詢我的登記 → 申請人查詢」，輸入申請單號與這個 Email。",
-    ]);
+    try {
+        // fetch 把資料用 POST 送到伺服器；伺服器會再檢查一次，通過才存檔並回傳單號
+        const res = await fetch("/api/applications", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record),
+        });
+        if (!(res.headers.get("Content-Type") || "").includes("application/json")) {
+            throw new Error("部署 DEMO 版需要伺服器：請在「部署版」資料夾執行 node server.js，再開啟 http://localhost:3000");
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message);                // 伺服器說資料有問題，例如「車號格式不正確」
 
-    document.getElementById("success-id").textContent = record.id;
-    // 「前往查詢」直接打開申請人查詢，並帶入這次的單號
-    document.getElementById("success-link").href = "lookupPage.html?tab=applicant&id=" + encodeURIComponent(record.id);
-    clearDraft();                                                  // 已送出 → 不需要暫存，離開也不用再問
-    showStep(5);
+        document.getElementById("success-id").textContent = data.id;
+        showMailToasts(data.mails);                                // 右下角跳出「確認信已寄出」的通知
+        // 「前往查詢」直接打開申請人查詢，並帶入這次的單號
+        document.getElementById("success-link").href = "lookupPage.html?tab=applicant&id=" + encodeURIComponent(data.id);
+        clearDraft();                                              // 已送出 → 不需要暫存，離開也不用再問
+        showStep(5);
+    } catch (error) {
+        signError.textContent = error.message.includes("fetch")
+            ? "連不到伺服器，請確認 node server.js 正在執行"
+            : error.message;
+    } finally {
+        submitBtn.disabled = false;                                // 不管成功失敗，最後都把按鈕恢復
+        submitBtn.textContent = "確認送出";
+    }
 });
-
 
 // ===== 未送出的填寫內容：離開頁面前詢問「暫存 15 分鐘」或「立即刪除」 =====
 // 暫存在 localStorage，15 分鐘內回到申請頁會自動恢復；簽名不會暫存，要重新簽
@@ -699,7 +669,7 @@ leaveDialog.addEventListener("close", () => {
     // 其他（按「繼續填寫」或 Esc）→ 留在這一頁
 });
 
-// 重新整理、關閉分頁、雙擊 UT 切換版本時，瀏覽器只允許顯示它內建的「確定要離開嗎？」
+// 重新整理、關閉分頁時，瀏覽器只允許顯示它內建的「確定要離開嗎？」
 window.addEventListener("beforeunload", (event) => {
     if (!isDirty) return;
     event.preventDefault();

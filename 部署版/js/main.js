@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", function(){
                 navbarPlaceholder.innerHTML = data;
                 initializeNavbarLinks(navbarPlaceholder.querySelector('.navbar-links'));
                 addThemeToggle();
-                addModeSwitch();                        // 雙擊 UT 圖示切換版本                  
+                addModeSwitch();                        // 顯示目前版本的標籤
             })
     }
 })
@@ -98,11 +98,10 @@ function updateToggleIcon(btn) {
     btn.setAttribute("aria-label", isDark ? "切換為淺色模式" : "切換為深色模式");
 }
 
-// ===== 版本切換：雙擊導航欄的 UT 圖示 =====
-// 兩個版本用網址區分：
-//   部署 DEMO 版 → /html/applyPage.html          （資料存在伺服器的 .json，要用 node server.js 開）
-//   網頁 DEMO 版 → /webDemo/html/applyPage.html  （資料存在瀏覽器的 localStorage，可放 GitHub Pages）
-const IS_WEB_DEMO = location.pathname.includes("/webDemo/");
+// ===== 版本標籤 =====
+// 這個資料夾是「部署版」：資料存在伺服器的 data/applications.json，要在這個資料夾執行 node server.js。
+// 網站主版本（網頁 DEMO 版，資料存在 localStorage）在上一層資料夾，兩份程式各自獨立、資料不互通。
+const IS_WEB_DEMO = false;
 
 function addModeSwitch() {
     // 在 Logo 下方的小字後面加上目前版本的標籤
@@ -110,17 +109,6 @@ function addModeSwitch() {
     tag.className = "mode-tag";
     tag.textContent = IS_WEB_DEMO ? "網頁 DEMO" : "部署 DEMO";
     document.querySelector(".logo-text p").append(" ", tag);
-
-    const logoIcon = document.querySelector(".logo-icon");
-    logoIcon.title = "雙擊切換版本";
-    logoIcon.addEventListener("dblclick", () => {
-        const path = location.pathname;
-        // 網頁 DEMO → 拿掉網址裡的 /webDemo/；部署 DEMO → 在 /html/ 前面加上 /webDemo/
-        // （只換路徑，不帶 ?id= 等參數：兩個版本的資料是分開的）
-        location.href = IS_WEB_DEMO
-            ? path.replace("/webDemo/", "/")
-            : path.replace(/\/(html\/|index\.html$|$)/, "/webDemo/$1");
-    });
 }
 
 

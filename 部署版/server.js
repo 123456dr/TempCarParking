@@ -2,7 +2,7 @@
 // server.js：部署 DEMO 版的小型伺服器（只用 Node.js 內建功能，不需要 npm install）
 //
 // 啟動方式：
-//   自己電腦：在專案資料夾打開終端機，輸入 node server.js，再用瀏覽器開啟 http://localhost:3000
+//   自己電腦：在「部署版」資料夾打開終端機，輸入 node server.js，再用瀏覽器開啟 http://localhost:3000
 //   Synology NAS：用 Container Manager 匯入 docker-compose.yml，之後會一直在背景執行（NAS 重開機也會自動啟動）
 //
 // 這支程式做三件事：
@@ -16,7 +16,7 @@ const fs = require("fs");                                          // 讀寫檔�
 const path = require("path");                                      // 組合檔案路徑
 const crypto = require("crypto");                                  // 產生亂數、比對密碼
 
-const ROOT = __dirname;                                            // 這支程式所在的資料夾 = 專案資料夾
+const ROOT = __dirname;                                            // 這支程式所在的資料夾 = 部署版資料夾
 const DATA_FILE = path.join(ROOT, "data", "applications.json");   // 全部申請資料（data/ 不在公開清單，網址讀不到）
 const MAIL_FILE = path.join(ROOT, "data", "mail-log.json");       // 模擬寄信的紀錄（不會真的寄出）
 
@@ -600,7 +600,7 @@ async function handleApi(req, res, pathname) {
 // ===== 7. 傳送網頁檔案 =====
 
 // 只開放這些資料夾和檔案：.env、server.js、data/ 都不在裡面，別人就下載不到
-const PUBLIC = ["html", "css", "js", "components", "assets", "webDemo", "index.html"];
+const PUBLIC = ["html", "css", "js", "components", "assets", "index.html"];
 
 const MIME = {
     ".html": "text/html; charset=utf-8",
@@ -645,5 +645,4 @@ http.createServer(async (req, res) => {
     const list = readData();
     const events = list.reduce((sum, app) => sum + app.events.length, 0);
     console.log(`申請資料：data/applications.json（目前 ${list.length} 筆申請、${events} 個活動）`);   // 啟動時確認讀到的是哪個檔案、幾筆
-    console.log(`網頁 DEMO 版：     http://localhost:${PORT}/webDemo/`);
 });

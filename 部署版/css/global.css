@@ -277,7 +277,12 @@ body {
     color: var(--text-muted);
 }
 
-/* ===== 版本標籤 ===== */
+/* ===== 版本標籤與切換（雙擊 UT 圖示） ===== */
+.logo-icon {
+    cursor: pointer;
+    user-select: none;                      /* 雙擊時不要選取到文字 */
+}
+
 .mode-tag {
     margin-left: 4px;
     padding: 0 6px;

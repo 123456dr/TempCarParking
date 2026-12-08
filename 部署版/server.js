@@ -613,14 +613,26 @@ const MIME = {
     ".pdf": "application/pdf",
 };
 
+// 網頁 DEMO 版（上一層資料夾）放在 /webDemo/ 底下，雙擊 UT 圖示可以兩個版本互相切換
+const WEB_ROOT = path.join(ROOT, "..");
+
 function serveFile(res, pathname) {
+    let base = ROOT;
+    if (pathname === "/webDemo") {                                // 少了結尾的 / → 補上，相對路徑才會正確
+        res.writeHead(301, { Location: "/webDemo/" });
+        return res.end();
+    }
+    if (pathname.startsWith("/webDemo/")) {                        // /webDemo/html/… → 上一層資料夾的 html/…
+        base = WEB_ROOT;
+        pathname = pathname.slice("/webDemo".length);
+    }
     if (pathname === "/") pathname = "/index.html";
-    const filePath = path.normalize(path.join(ROOT, decodeURIComponent(pathname)));
-    const top = path.relative(ROOT, filePath).split(path.sep)[0];  // 最上層的資料夾名稱
+    const filePath = path.normalize(path.join(base, decodeURIComponent(pathname)));
+    const top = path.relative(base, filePath).split(path.sep)[0];  // 最上層的資料夾名稱
 
     // 檔案一定要在專案資料夾裡、而且在開放清單中（防止用 ../ 跑出去讀別的檔案）
     // 網址裡有 : 一律拒絕（Windows 可以用 檔名::$DATA 這種特殊寫法讀檔）
-    if (!filePath.startsWith(ROOT) || !PUBLIC.includes(top) || pathname.includes(":")
+    if (!filePath.startsWith(base) || !PUBLIC.includes(top) || pathname.includes(":")
         || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
         return res.end("404 找不到檔案");
@@ -645,4 +657,5 @@ http.createServer(async (req, res) => {
     const list = readData();
     const events = list.reduce((sum, app) => sum + app.events.length, 0);
     console.log(`申請資料：data/applications.json（目前 ${list.length} 筆申請、${events} 個活動）`);   // 啟動時確認讀到的是哪個檔案、幾筆
+    console.log(`網頁 DEMO 版：     http://localhost:${PORT}/webDemo/`);
 });

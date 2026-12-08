@@ -6,12 +6,12 @@ services:
   parking:
     image: node:24-alpine          # 官方的 Node 執行環境（24 = 長期支援版；alpine = 精簡版，檔案小）
     container_name: temp-car-parking
-    working_dir: /app
+    working_dir: /app/部署版
     command: node server.js        # 啟動時執行的指令，等於平常在終端機打的那行
     environment:
       - TZ=Asia/Taipei             # 用台灣時間（不設的話是 UTC，半夜 0～8 點的「今天」會算錯）
     volumes:
-      - ./:/app                    # 把 NAS 上的專案資料夾接進容器裡的 /app（申請資料也存回這個資料夾）
+      - ../:/app                   # 把整個專案資料夾（含上一層的網頁 DEMO 版）接進容器的 /app；申請資料存回 部署版/data
     ports:
       - "3000:3000"                # NAS 的 3000 埠 → 容器的 3000 埠
     restart: unless-stopped        # 當掉或 NAS 重開機都會自動重新啟動

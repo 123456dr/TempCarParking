@@ -669,7 +669,7 @@ leaveDialog.addEventListener("close", () => {
     // 其他（按「繼續填寫」或 Esc）→ 留在這一頁
 });
 
-// 重新整理、關閉分頁時，瀏覽器只允許顯示它內建的「確定要離開嗎？」
+// 重新整理、關閉分頁、雙擊 UT 切換版本時，瀏覽器只允許顯示它內建的「確定要離開嗎？」
 window.addEventListener("beforeunload", (event) => {
     if (!isDirty) return;
     event.preventDefault();

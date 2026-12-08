@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", function(){
                 navbarPlaceholder.innerHTML = data;
                 initializeNavbarLinks(navbarPlaceholder.querySelector('.navbar-links'));
                 addThemeToggle();
-                addModeSwitch();                        // 顯示目前版本的標籤
+                addModeSwitch();                        // 版本標籤；雙擊 UT 圖示切換版本
             })
     }
 })
@@ -98,9 +98,11 @@ function updateToggleIcon(btn) {
     btn.setAttribute("aria-label", isDark ? "切換為淺色模式" : "切換為深色模式");
 }
 
-// ===== 版本標籤 =====
+// ===== 版本標籤與切換：雙擊導航欄的 UT 圖示 =====
 // 網站根目錄就是「網頁 DEMO 版」：資料存在瀏覽器的 localStorage，可直接放 GitHub Pages。
-// 需要 node server.js 的伺服器版本另外放在「部署版/」資料夾，兩份程式各自獨立、資料不互通。
+// 需要伺服器的版本放在「部署版/」資料夾，兩份程式各自獨立、資料不互通。
+//   用 node server.js 開（在部署版資料夾執行）：部署版在 /html/…，網頁版在 /webDemo/html/…
+//   直接開整個專案資料夾（Live Server、GitHub Pages）：網頁版在 /html/…，部署版在 /部署版/html/…
 const IS_WEB_DEMO = true;
 
 function addModeSwitch() {
@@ -109,6 +111,16 @@ function addModeSwitch() {
     tag.className = "mode-tag";
     tag.textContent = IS_WEB_DEMO ? "網頁 DEMO" : "部署 DEMO";
     document.querySelector(".logo-text p").append(" ", tag);
+
+    const logoIcon = document.querySelector(".logo-icon");
+    logoIcon.title = "雙擊切換到部署版";
+    logoIcon.addEventListener("dblclick", () => {
+        const path = decodeURIComponent(location.pathname);       // 中文資料夾名稱在網址裡會被編碼，先還原
+        // 只換路徑，不帶 ?id= 等參數：兩個版本的資料是分開的
+        location.href = path.includes("/webDemo/")
+            ? path.replace("/webDemo/", "/")                                   // node server.js：回到伺服器根目錄的部署版
+            : path.replace(/\/(html\/|index\.html$|$)/, "/部署版/$1");        // 直接開資料夾：進到 部署版/ 子資料夾
+    });
 }
 
 

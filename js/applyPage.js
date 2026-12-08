@@ -79,6 +79,26 @@ const eventList = document.getElementById("event-list");
 const eventTemplate = document.getElementById("event-template");
 const vehicleTemplate = document.getElementById("vehicle-template");
 const vehicleError = document.getElementById("vehicle-error");
+const addEventButton = document.getElementById("add-event");
+const previousEventButton = document.getElementById("event-prev");
+const nextEventButton = document.getElementById("event-next");
+const currentEventLabel = document.getElementById("event-current");
+let activeEventIndex = 0;
+
+function showEvent(index) {
+    const cards = Array.from(eventList.children);
+    activeEventIndex = Math.max(0, Math.min(index, cards.length - 1));
+    cards.forEach((card, cardIndex) => {
+        card.hidden = cardIndex !== activeEventIndex;
+    });
+    const label = "活動 " + (activeEventIndex + 1);
+    if (currentEventLabel.textContent !== label) currentEventLabel.textContent = label;
+    previousEventButton.disabled = activeEventIndex === 0;
+    nextEventButton.disabled = activeEventIndex >= cards.length - 1;
+}
+
+previousEventButton.addEventListener("click", () => showEvent(activeEventIndex - 1));
+nextEventButton.addEventListener("click", () => showEvent(activeEventIndex + 1));
 
 const MAX_EVENTS = 5;                                              // 和 server.js 一樣：最多 5 個活動
 const MAX_VEHICLES = 10;                                           // 每個活動最多 10 台車
@@ -116,8 +136,7 @@ function addVehicle(eventCard) {
 // 重新整理所有卡片：編號、星期、車輛數、刪除鈕、新增鈕
 function updateCards() {
     const events = eventList.querySelectorAll(".event-card");
-    events.forEach((eventCard, i) => {
-        eventCard.querySelector(".event-title").textContent = "活動 " + (i + 1);
+    events.forEach(eventCard => {
         eventCard.querySelector(".btn-remove-event").hidden = events.length === 1;   // 只剩一個活動時不能刪
 
         const date = eventCard.querySelector(".event-date").value;
@@ -131,7 +150,11 @@ function updateCards() {
         });
         eventCard.querySelector(".btn-add-vehicle").hidden = vehicles.length >= MAX_VEHICLES;
     });
-    document.getElementById("add-event").hidden = events.length >= MAX_EVENTS;
+    addEventButton.disabled = events.length >= MAX_EVENTS;
+    addEventButton.querySelector("span").textContent = addEventButton.disabled
+        ? `已達 ${MAX_EVENTS} 個活動上限`
+        : "新增另一個活動";
+    showEvent(activeEventIndex);
 }
 
 // 把畫面上的活動卡、車輛卡收集成兩層的陣列：[ { eventName, ..., vehicles: [ {...}, {...} ] } ]
@@ -149,8 +172,9 @@ function collectEvents() {
     }));
 }
 
-document.getElementById("add-event").addEventListener("click", () => {
+addEventButton.addEventListener("click", () => {
     const card = addEvent();
+    showEvent(eventList.children.length - 1);
     card.querySelector(".event-name").focus();                     // 新活動的第一格自動游標
 });
 
@@ -163,7 +187,7 @@ eventList.addEventListener("click", (event) => {
         event.target.closest(".vehicle-card").remove();
         updateCards();
     } else if (event.target.closest(".btn-remove-event")) {        // 刪除整個活動（連同裡面的車）
-        if (!confirm(`確定要刪除${eventCard.querySelector(".event-title").textContent}和裡面的車輛嗎？`)) return;
+        if (!confirm(`確定要刪除${currentEventLabel.textContent}和裡面的車輛嗎？`)) return;
         eventCard.remove();
         updateCards();
     }
@@ -177,6 +201,16 @@ eventList.addEventListener("change", (event) => {
 formStep2.addEventListener("submit", (event) => {
     event.preventDefault();
     vehicleError.textContent = "";
+    if (!DEBUG_MODE) {
+        const invalidField = formStep2.querySelector("input:invalid, select:invalid");
+        if (invalidField) {
+            const eventCard = invalidField.closest(".event-card");
+            showEvent(Array.from(eventList.children).indexOf(eventCard));
+            invalidField.reportValidity();
+            return;
+        }
+    }
+
     const events = collectEvents();
 
     if (!DEBUG_MODE) {                                             // DEBUG 模式不檢查
@@ -184,6 +218,7 @@ formStep2.addEventListener("submit", (event) => {
         const tooSoon = events.findIndex(ev => !isDateAllowed(ev.eventDate));
         if (tooSoon !== -1) {
             vehicleError.textContent = `活動 ${tooSoon + 1} 的日期需在 2 個工作天之後，請重新選擇。`;
+            showEvent(tooSoon);
             eventList.querySelectorAll(".event-date")[tooSoon].focus();
             return;
         }
@@ -591,6 +626,7 @@ function collectDraft() {
         savedAt: Date.now(),
         step: Math.min(step, 4),                                   // 第 5 步是已送出，不會暫存
         info: Object.fromEntries(new FormData(form)),              // 第 1 步的欄位
+        activeEventIndex,
         events: collectEvents(),                                   // 第 2 步的活動和車輛（兩層）
         agreed: agreeRules.checked,                                // 第 3 步有沒有勾同意
         remark: document.getElementById("remark").value,           // 第 4 步的備註
@@ -650,6 +686,7 @@ function restoreDraft() {
     updateCards();                                                 // 星期、車輛日期跟著更新
 
     // 第 3、4 步
+    showEvent(Number.isInteger(draft.activeEventIndex) ? draft.activeEventIndex : 0);
     agreeRules.checked = draft.agreed;
     continueBtn.disabled = !DEBUG_MODE && !agreeRules.checked;
     document.getElementById("remark").value = draft.remark;

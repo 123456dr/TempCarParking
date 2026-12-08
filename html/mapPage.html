@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>校園地圖</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="../css/global.css">
+    <style>
+        .campus-map-page {
+            width: 100%;
+            max-width: 760px;
+        }
+
+        .campus-map-card {
+            padding: clamp(12px, 3vw, 20px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background-color: var(--surface);
+        }
+
+        .campus-map-card img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .campus-map-card figcaption {
+            margin-top: 12px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body class="page-with-flow-footer">
+    <div id="navbar-placeholder"></div>
+
+    <main class="page campus-map-page">
+        <header class="page-header">
+            <p class="page-eyebrow">CAMPUS MAP</p>
+            <h2>校園地圖</h2>
+        </header>
+
+        <label class="field">
+            <span>選擇校區</span>
+            <select id="map-campus" class="input">
+                <option value="boai" data-map="../assets/map.svg" data-description="P｜愛國西路校門，核准車輛由此進入校內地下停車場。">博愛校區</option>
+                <option value="tianmu" data-map="../assets/map-tianmu.svg" data-description="P1｜鴻坦樓側（忠誠路二段 207 巷）。P2｜行政科資大樓地下停車場（B2–B3）。">天母校區</option>
+            </select>
+        </label>
+
+        <figure class="campus-map-card">
+            <img id="campus-map-image" src="../assets/map.svg" alt="博愛校區完整平面圖">
+            <figcaption><span id="parking-map-legend">P｜愛國西路校門，核准車輛由此進入校內地下停車場。</span></figcaption>
+        </figure>
+
+    </main>
+
+    <script src="../js/main.js"></script>
+    <script>
+        const campusSelect = document.getElementById("map-campus");
+        const mapImage = document.getElementById("campus-map-image");
+        function updateCampusMap() {
+            const campus = campusSelect.selectedOptions[0];
+            mapImage.src = campus.dataset.map;
+            mapImage.alt = campus.textContent + "完整平面圖";
+            document.getElementById("parking-map-legend").textContent = campus.dataset.description;
+        }
+        campusSelect.addEventListener("change", updateCampusMap);
+        updateCampusMap();
+    </script>
+</body>
+</html>

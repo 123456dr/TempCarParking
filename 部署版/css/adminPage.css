@@ -1,0 +1,420 @@
+/* ===== 清單標題列：標題靠左、登出靠右 ===== */
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.btn-logout {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* ===== 清單卡片 ===== */
+.admin-item {
+    display: block;
+    margin-bottom: 16px;
+    color: inherit;                         /* 去掉連結的藍字底線 */
+    text-decoration: none;
+    transition: transform 0.2s;
+}
+
+.admin-item:hover {
+    transform: translateY(-2px);
+}
+
+.admin-item-header {                       /* 卡片標題列：活動名稱靠左、狀態標籤靠右 */
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.admin-item h3 {
+    font-size: 17px;
+}
+
+.admin-unit {
+    margin: 2px 0 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* ===== 詳細資料 ===== */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.detail-card {
+    margin-bottom: 16px;
+}
+
+.detail-label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.detail-value {
+    margin: 4px 0 12px;
+    font-size: 17px;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+.detail-value:last-child {
+    margin-bottom: 0;
+}
+
+.vehicle-lines {
+    list-style: none;
+}
+
+.vehicle-lines li {
+    margin-top: 12px;
+}
+
+.vehicle-lines strong {
+    font-size: 17px;
+}
+
+.signature-img {
+    width: 100%;
+    margin-top: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: #ffffff;              /* 簽名紙固定白底 */
+}
+
+/* ===== 簽核進度時間軸 ===== */
+.timeline-title {
+    margin-bottom: 16px;
+    font-size: 17px;
+}
+
+.timeline {
+    list-style: none;
+}
+
+.tl-step {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    padding-bottom: 24px;
+}
+
+.tl-step:last-child {
+    padding-bottom: 0;
+}
+
+.tl-step:not(:last-child)::after {         /* 圓圈之間的直線 */
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 36px;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--border);
+}
+
+.tl-icon {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.tl-title {
+    font-weight: 700;
+}
+
+.tl-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* 每種狀態的圖示（用 CSS 放文字）與顏色 */
+.done .tl-icon::before     { content: "✓"; }
+.current .tl-icon::before  { content: "…"; }
+.rejected .tl-icon::before { content: "✕"; }
+.locked .tl-icon::before   { content: "🔒"; }
+
+.done .tl-icon     { background-color: #22c55e; }
+.current .tl-icon  { border: 3px dashed #f59e0b; color: #f59e0b; }
+.rejected .tl-icon { background-color: #ef4444; }
+.locked .tl-icon   { background-color: var(--brand); }
+
+.done .tl-title     { color: #22c55e; }
+.current .tl-title  { color: #f59e0b; }
+.rejected .tl-title { color: #ef4444; }
+
+/* ===== 詳細頁：一個活動一張卡 ===== */
+.detail-event {
+    border-top: 4px solid #3b82f6;          /* 和申請頁的活動卡一樣：上緣藍線代表「一個活動」 */
+    scroll-margin-top: 80px;                /* 捲動到這張卡時，上面留空間給導航欄 */
+}
+
+.detail-event-title {
+    margin: 0;
+    font-size: 18px;
+}
+
+.detail-event .admin-item-header {
+    margin-bottom: 14px;
+}
+
+.detail-event .vehicle-lines {
+    margin-bottom: 16px;
+}
+
+.detail-event .timeline-title {
+    margin-top: 4px;
+}
+
+.detail-event.focused {                     /* 從清單點進來的那個活動：外框亮起來 */
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+/* ===== 審核按鈕 ===== */
+.review-actions {
+    display: flex;
+    gap: 16px;
+}
+
+.review-actions button {
+    flex: 1;
+}
+
+/* ===== 篩選區 ===== */
+.filter-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 14px;
+}
+
+/* 搜尋框：放大鏡圖示 + 輸入框，外框包在 label 上 */
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--bg);
+    color: var(--text-muted);
+}
+
+.search-box:focus-within {                 /* 裡面的輸入框被選中時，整個框變藍 */
+    border-color: #3b82f6;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;                        /* 小於 16px 時 iPhone 點下去會自動放大畫面 */
+}
+
+/* 審核狀態：一整條分段按鈕（radio 藏起來，span 當按鈕） */
+.status-tabs {
+    display: flex;
+    padding: 3px;
+    border-radius: 10px;
+    background-color: var(--bg);
+}
+
+.status-tabs label {
+    position: relative;                     /* 讓裡面藏起來的 radio 以這裡為定位基準 */
+    flex: 1;                                /* 五顆一樣寬 */
+    min-width: 0;
+}
+
+.status-tabs input {                        /* 把原本的圓形 radio 藏起來（鍵盤和螢幕閱讀器仍可使用） */
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.status-tabs span {
+    display: flex;
+    flex-direction: column;                 /* 文字在上、數字在下 */
+    align-items: center;
+    padding: 6px 2px;
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s;
+}
+
+.status-tabs em {                           /* 每種狀態有幾筆 */
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.7;
+}
+
+.status-tabs input:checked + span {         /* 被選中的那一顆：浮起來的白色卡片 */
+    background-color: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.status-tabs input:focus-visible + span {   /* 用鍵盤選到時顯示藍框 */
+    outline: 2px solid #3b82f6;
+    outline-offset: -2px;
+}
+
+/* 日期、排列方式：兩個並排的下拉選單 */
+.filter-selects {
+    display: flex;
+    gap: 8px;
+}
+
+.select-field {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.select-field i {                           /* 左邊的小圖示疊在選單上 */
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.select-field select {
+    width: 100%;
+    padding: 9px 28px 9px 32px;             /* 左邊留給圖示、右邊留給箭頭 */
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    appearance: none;                       /* 拿掉瀏覽器預設的樣子，改用下面的箭頭 */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%239ca3af' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+}
+
+.select-field select:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
+
+/* ===== 已過期的小標籤 ===== */
+.expired-tag {
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background-color: var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.review-actions[hidden] {                  /* 有 display: flex 時 hidden 會失效，要另外寫 */
+    display: none;
+}
+
+/* ===== 清單分隔線、分組區塊 ===== */
+/* 篩選區和清單中間的分隔線：文字兩邊各一條線 */
+.list-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 4px 14px;
+    color: var(--text-muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.list-header::before,
+.list-header::after {                       /* 用 ::before、::after 畫左右兩條線 */
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: var(--border);
+}
+
+/* 「同申請人一組 / 同車號一組」時，每一組是一個有底色、有外框的區塊 */
+.admin-group {
+    margin-bottom: 20px;
+    padding: 14px 12px 12px;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background-color: color-mix(in srgb, var(--surface) 40%, var(--bg));   /* 介於卡片和背景之間的顏色 */
+}
+
+.admin-group .admin-item {
+    margin-bottom: 10px;
+}
+
+.admin-group .admin-item:last-child {
+    margin-bottom: 0;
+}
+
+.group-title {                              /* 每一組最上面的標題列，下面有一條分隔線 */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 4px 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    font-size: 15px;
+}
+
+.group-title i {
+    flex-shrink: 0;
+    font-size: 18px;
+    color: var(--text-muted);
+}
+
+.group-name {
+    flex: 1;                                /* 名字佔滿中間，筆數被推到最右邊 */
+    min-width: 0;
+    word-break: break-all;                  /* Email 太長時可以換行 */
+}
+
+.group-count {                              /* 這一組有幾筆 */
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+}

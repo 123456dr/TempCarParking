@@ -1,4 +1,5 @@
 .apply-page{
+    width: 100%;
     max-width: 480px;
     margin: 0 auto;
     padding: 24px 16px;
@@ -11,13 +12,6 @@
     padding: 10px 16px;
     text-align: center;
     margin: 0 0 20px;
-}
-
-.card {
-    background-color: var(--surface);
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);  /* x y 模糊 顏色 */
 }
 
 .card-header {
@@ -105,12 +99,6 @@
     width: 18px;
     height: 18px;
     accent-color: var(--brand);
-}
-
-.error-msg {
-    color: #dc2626;
-    font-size: 14px;
-    margin: 0;
 }
 
 .form-actions {
@@ -252,36 +240,252 @@
     color: #3b82f6;
 }
 
-/* ===== 步驟 2：車輛卡片 ===== */
-.vehicle-card,
-.confirm-vehicle,
+/* ===== 步驟 2：活動卡片，車輛直接列在卡片裡（不再多包一層框） ===== */
+.step-hint {
+    margin: -8px 0 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.event-card,
+.confirm-event,
 #confirm-info {
     margin-bottom: 16px;
 }
 
-.vehicle-title {
+.event-card,
+.confirm-event {
+    border-top: 4px solid #3b82f6;          /* 上緣藍線：一眼看出「這是一個活動」 */
+}
+
+#add-event {
+    margin-bottom: 12px;
+}
+
+#add-event:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#add-event:disabled i {
+    display: none;
+}
+
+.event-pager {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.event-pager button {
+    min-height: 44px;
+    padding: 0;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.event-pager button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.event-card[hidden] {
+    display: none;
+}
+
+.event-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.event-name-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.event-name-header .btn-remove-event {
+    width: 36px;
+    height: 36px;
+}
+
+.event-title {
     margin: 0;
     font-size: 18px;
 }
 
-.card-header-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+/* 活動資料：兩欄的格子，名稱（.full）橫跨兩欄，日期和校區並排 */
+.event-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 12px;
 }
 
-.vehicle-card:not(:first-child) .badge {    /* 只有第一張卡片顯示「約 1 分鐘」 */
+.event-fields .full {
+    grid-column: 1 / -1;                    /* 從第一條線到最後一條線 = 佔滿整行 */
+}
+
+.event-fields .form-group,
+.vehicle-fields .form-group {
+    margin-bottom: 0;                       /* 間距交給 grid 的 gap */
+}
+
+.event-weekday {                            /* 「活動日期 星期二」的星期：小字、淡色 */
+    margin-left: 4px;
+    color: #3b82f6;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+/* 「車輛（2 台）」小標題 + 一條分隔線，取代原本的內框 */
+.vehicle-heading {
+    margin: 22px 0 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+}
+
+.vehicle-count {
+    color: var(--text-muted);
+    font-weight: 400;
+    font-size: 14px;
+}
+
+/* 一台車 = 一列：左邊圓形編號、中間 2×2 欄位、右邊刪除；車和車之間用虛線分開 */
+.vehicle-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--border);
+}
+
+.vehicle-no {
+    flex-shrink: 0;                         /* 不要被擠扁 */
+    width: 24px;
+    height: 24px;
+    margin-top: 26px;                       /* 和第一排輸入框對齊 */
+    border-radius: 50%;
+    background-color: rgba(59, 130, 246, 0.15);
+    color: #3b82f6;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 24px;
+    text-align: center;
+}
+
+.vehicle-fields {
+    flex: 1;
+    min-width: 0;                           /* 讓格子可以縮小，不會撐破卡片 */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+}
+
+.vehicle-fields .form-group > label {       /* 車輛欄位的標題小一點，看起來比較輕 */
+    margin-bottom: 4px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.vehicle-card .btn-remove {
+    margin-top: 24px;
+    font-size: 18px;
+}
+
+/* 「＋ 新增車輛」：只有文字的小按鈕，不搶眼 */
+.btn-add-vehicle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 10px;
+    padding: 6px 4px;
+    border: none;
+    background: none;
+    color: #3b82f6;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-add-vehicle:hover {
+    text-decoration: underline;
+}
+
+/* 「＋ 新增另一個活動」：外框按鈕（比 NEXT 低調） */
+#add-event {
+    background-color: transparent;
+    border: 1.5px dashed #3b82f6;
+    color: #3b82f6;
+}
+
+#add-event:hover {
+    background-color: rgba(59, 130, 246, 0.08);
+}
+
+.btn-add-vehicle[hidden],
+.btn-add[hidden] {                          /* 設了 display 的按鈕，要另外寫才藏得起來 */
     display: none;
 }
 
-.date-row input[type="time"] { flex: 1; }
-.vehicle-date {
-    flex: 1.3;
-    background-color: var(--bg);
+.form-group input[type="time"] {
+    width: 100%;
 }
 
 #vehicle-error {
     margin-top: 8px;
+}
+
+/* 活動卡裡的輸入框、下拉選單統一高度（日期、時間欄位預設會比較高） */
+.event-card input,
+.event-card select {
+    height: 44px;
+    box-sizing: border-box;
+    font-size: 16px;
+}
+
+.vehicle-fields input {                     /* 車輛欄位比較窄：左右內距小一點，電話才放得下 */
+    padding-left: 10px;
+    padding-right: 8px;
+}
+
+/* 手機非常窄時：車輛欄位才改成一欄 */
+@media (max-width: 340px) {
+    .vehicle-fields {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== 確認頁：車輛一樣不加框，用虛線分隔 ===== */
+.confirm-vehicles {
+    margin-top: 12px;
+}
+
+.confirm-vehicle {
+    padding: 12px 0;
+    border-top: 1px dashed var(--border);
+}
+
+.confirm-vehicle .card-header {
+    margin-bottom: 6px;
+}
+
+.vehicle-title {
+    margin: 0;
+    font-size: 15px;
+    color: #3b82f6;
 }
 
 /* ===== 步驟 3：停車規範 ===== */
@@ -301,6 +505,10 @@
     margin-top: 8px;
     font-size: 14px;
     color: #3b82f6;
+}
+
+#form-step3 .campus-notice {
+    margin-top: 12px;
 }
 
 .agree {
@@ -466,4 +674,169 @@
     0%   { transform: scale(0);   opacity: 0; }
     80%  { transform: scale(1.1); }
     100% { transform: scale(1);   opacity: 1; }
+}
+
+/* ===== 車號顯示大寫 ===== */
+.vehicle-plate {
+    text-transform: uppercase;
+}
+
+/* ===== 停用中的按鈕 ===== */
+.btn-next:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ===== 確認頁原地修改 ===== */
+.inline-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+}
+
+.inline-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
+
+.confirm-row.editing .btn-edit {
+    color: #10b981;                         /* 修改中：綠色 ✔ */
+}
+
+.confirm-row.invalid .inline-input {
+    border-color: #ef4444;                  /* 格式錯誤：紅框 */
+}
+
+/* ===== 完成頁單號 ===== */
+.success-card {
+    width: 100%;
+    text-align: center;
+}
+
+.success-label {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.success-id {
+    margin: 4px 0 8px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    user-select: all;                       /* 點一下就全選，方便複製 */
+}
+
+.success-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.success-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #3b82f6;
+    font-size: 14px;
+}
+
+/* ===== 恢復暫存資料的提示 ===== */
+.draft-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background-color: var(--success-bg);
+    color: var(--success-text);
+    font-size: 14px;
+}
+
+.draft-banner[hidden] {                    /* 有 display: flex 時 hidden 會失效，要另外寫 */
+    display: none;
+}
+
+.draft-banner button {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* ===== 離開申請頁的詢問視窗 ===== */
+.leave-dialog {
+    width: min(360px, calc(100vw - 32px));
+    margin: auto;                           /* 置中 */
+    padding: 22px 20px 16px;
+    border: none;
+    border-radius: 16px;
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+.leave-dialog::backdrop {                   /* 視窗後面的半透明黑底 */
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+.leave-dialog h3 {
+    margin-bottom: 6px;
+    font-size: 18px;
+}
+
+.leave-dialog p {
+    margin-bottom: 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.leave-dialog .btn-block {
+    margin-bottom: 8px;
+}
+
+.btn-stay {
+    width: 100%;
+    padding: 8px;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+/* ===== 活動卡片的停車校區下拉選單（外觀和其他輸入框一樣） ===== */
+.event-card select {
+    width: 100%;
+    padding: 10px 36px 10px 12px;           /* 右邊留給箭頭 */
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    appearance: none;                       /* 拿掉瀏覽器預設的樣子，改用下面的箭頭 */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%239ca3af' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    cursor: pointer;
+}
+
+.event-card select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+.event-card select:invalid {              /* 還沒選（value 是空的）時，文字是灰色的提示字 */
+    color: var(--text-muted);
 }

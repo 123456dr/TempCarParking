@@ -259,11 +259,64 @@
     border-top: 4px solid #3b82f6;          /* 上緣藍線：一眼看出「這是一個活動」 */
 }
 
+#add-event {
+    margin-bottom: 12px;
+}
+
+#add-event:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#add-event:disabled i {
+    display: none;
+}
+
+.event-pager {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.event-pager button {
+    min-height: 44px;
+    padding: 0;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.event-pager button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.event-card[hidden] {
+    display: none;
+}
+
 .event-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 14px;
+}
+
+.event-name-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.event-name-header .btn-remove-event {
+    width: 36px;
+    height: 36px;
 }
 
 .event-title {

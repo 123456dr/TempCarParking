@@ -1,3 +1,7 @@
+// 網站說明書面報告（Google 簡報）：左下角按鈕和第一次開啟時的提示都連到這裡
+const REPORT_URL = "https://docs.google.com/presentation/d/1l0LYy7G38ybJ-bRbjKfdw0vqaLDysgujjrztZzILFvU/edit?usp=sharing";
+const REPORT_NOTICE_KEY = "reportNoticeShown";                          // localStorage 記號：看過提示就不再跳出
+
 // 深色/淺色 mode
 const savedTheme = localStorage.getItem("theme");                       // 上次
 const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;   // 電腦是深色則自動開啟
@@ -25,6 +29,15 @@ document.addEventListener("DOMContentLoaded", function(){
         reserveFooterSpace();
         new ResizeObserver(reserveFooterSpace).observe(footer);
     }
+
+    // 左下角的書面報告小按鈕：平常只有圖示，滑鼠移上去展開「書面報告點我」，點了開新分頁
+    document.body.insertAdjacentHTML("beforeend", `
+        <a class="report-fab" href="${REPORT_URL}" target="_blank" rel="noopener" aria-label="書面報告點我">
+            <i class="ph-fill ph-presentation-chart" aria-hidden="true"></i>
+            <span>書面報告點我</span>
+        </a>
+    `);
+    showReportNotice();                         // 第一次開啟網站：右下角提示書面報告
 
     const navbarPlaceholder = document.getElementById('navbar-placeholder');
     if(navbarPlaceholder){
@@ -142,3 +155,58 @@ document.addEventListener("input", (event) => {
 
     if (value !== input.value) input.value = value;
 });
+
+// ===== 第一次開啟網站：右下角跳出書面報告提示 =====
+// 外觀和模擬寄信的通知一樣（共用 mailToast.css 的樣式）；看過一次就記在 localStorage，之後不再跳出
+function showReportNotice() {
+    if (localStorage.getItem(REPORT_NOTICE_KEY)) return;          // 開過這個網站了 → 不顯示
+    localStorage.setItem(REPORT_NOTICE_KEY, "yes");
+
+    // 有些頁面（規則頁、地圖頁）沒有載入 mailToast.css，這裡補上
+    if (!document.querySelector('link[href$="mailToast.css"]')) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = "../css/mailToast.css";
+        document.head.appendChild(link);
+    }
+
+    // 右下角的容器：和寄信通知共用同一個
+    let box = document.getElementById("mail-toasts");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "mail-toasts";
+        box.className = "mail-toasts";
+        box.setAttribute("aria-live", "polite");
+        document.body.appendChild(box);
+    }
+
+    const toast = document.createElement("div");
+    toast.className = "mail-toast";
+    toast.innerHTML = `
+        <div class="mail-toast-head">
+            <span class="mail-toast-icon"><i class="ph-fill ph-presentation-chart"></i></span>
+            <span class="mail-toast-app">網站說明</span>
+            <span class="mail-toast-time">剛剛</span>
+            <button type="button" class="mail-toast-close" aria-label="關閉提示">×</button>
+        </div>
+        <p class="mail-toast-subject">歡迎使用臨時停車申請系統</p>
+        <p class="mail-toast-preview">網站說明書面報告請參閱：</p>
+        <a class="mail-toast-more" href="${REPORT_URL}" target="_blank" rel="noopener">開啟書面報告（Google 簡報）</a>
+    `;
+    box.appendChild(toast);
+
+    // 15 秒後自動收起；滑鼠移上去時暫停
+    let timer = null;
+    const close = () => {
+        toast.classList.add("leaving");                            // 播放滑出動畫
+        setTimeout(() => toast.remove(), 250);
+    };
+    const startTimer = () => {
+        clearTimeout(timer);
+        timer = setTimeout(close, 15000);
+    };
+    toast.addEventListener("mouseenter", () => clearTimeout(timer));
+    toast.addEventListener("mouseleave", startTimer);
+    toast.querySelector(".mail-toast-close").addEventListener("click", close);
+    startTimer();
+}

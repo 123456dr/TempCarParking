@@ -383,3 +383,56 @@ body.has-fixed-contact-footer {
     overflow-wrap: anywhere;
     text-underline-offset: 3px;
 }
+
+/* 左下角的書面報告按鈕：平常是小圓形圖示，滑鼠移上去（或用鍵盤選到）時往右展開文字 */
+.report-fab {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 900;                           /* 在頁面內容上面，但在通知卡片（1000）下面 */
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background-color: var(--brand);
+    color: var(--brand-text);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.report-fab i {
+    font-size: 20px;
+}
+
+.report-fab span {
+    max-width: 0;                           /* 平常把文字收起來，只露出圖示 */
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 0.25s ease, margin-left 0.25s ease;
+}
+
+.report-fab:hover span,
+.report-fab:focus-visible span {
+    max-width: 120px;                       /* 展開「書面報告點我」 */
+    margin-left: 8px;
+}
+
+/* 頁尾固定在底部的頁面（查詢、管理員）：按鈕往上移，不要壓到頁尾 */
+.has-fixed-contact-footer .report-fab {
+    bottom: calc(var(--contact-footer-height, 0px) + 16px);
+}
+
+@media (max-width: 768px) {
+    .has-fixed-contact-footer .report-fab {
+        bottom: 16px;                       /* 手機版頁尾不固定，按鈕回到最下面 */
+    }
+}
+
+/* 書面報告提示裡的連結（借用寄信通知「查看完整內容」的樣式） */
+a.mail-toast-more {
+    display: inline-block;
+    text-decoration: none;
+}

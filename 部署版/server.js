@@ -401,12 +401,10 @@ async function handleApi(req, res, pathname) {
     const idMatch = pathname.match(/^\/api\/applications\/([A-Za-z0-9-]+)$/);
     const id = idMatch ? idMatch[1] : null;
     // 單一活動，例如 /api/applications/UT-261120-01/events/2 → 單號 + 第 2 個活動
-    // 網址最後有 /cancel → 撤回；有 /date → 管理員修改活動日期
-    const eventMatch = pathname.match(/^\/api\/applications\/([A-Za-z0-9-]+)\/events\/(\d+)(\/cancel|\/date)?$/);
+    const eventMatch = pathname.match(/^\/api\/applications\/([A-Za-z0-9-]+)\/events\/(\d+)(\/cancel)?$/);
     const eventId = eventMatch ? eventMatch[1] : null;
     const eventNo = eventMatch ? Number(eventMatch[2]) : null;
-    const isCancel = Boolean(eventMatch && eventMatch[3] === "/cancel");
-    const isDate = Boolean(eventMatch && eventMatch[3] === "/date");
+    const isCancel = Boolean(eventMatch && eventMatch[3]);        // 網址最後有 /cancel → 撤回
 
     // ---- 管理員登入 ----
     if (req.method === "POST" && pathname === "/api/login") {
@@ -560,52 +558,6 @@ async function handleApi(req, res, pathname) {
     if (req.method === "GET" && id) {
         const app = readData().find(item => item.id === id);
         return app ? sendJson(res, 200, app) : sendJson(res, 404, { message: "找不到這筆申請，可能單號有誤" });
-    }
-
-    // 修改某個活動的日期（例如申請人說活動延期）：改好後寄信通知申請人和管理員
-    // 管理員不受「2 個工作天前申請」的限制，但同一台車不能在同一天、同一個校區重複登記
-    if (req.method === "PATCH" && isDate) {
-        const newDate = String(body.eventDate || "");
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || Number.isNaN(new Date(newDate + "T00:00").getTime())) {
-            return sendJson(res, 400, { message: "日期格式不正確" });
-        }
-
-        const list = readData();
-        const found = findEvent(list, eventId, eventNo);
-        if (!found) return sendJson(res, 404, { message: "找不到這個活動，可能單號有誤" });
-        const { app, ev } = found;
-        if (!["pending", "approved"].includes(ev.status)) {
-            return sendJson(res, 409, { message: "這個活動已退件或已被申請人撤回，不能再修改日期" });
-        }
-        if (newDate === ev.eventDate) return sendJson(res, 200, { ...app, mails: [] });   // 沒改 → 什麼都不做
-
-        const plates = ev.vehicles.map(v => v.plate);
-        const clash = flattenEvents(list).find(({ app: other, ev: otherEv }) =>
-            !(other.id === app.id && otherEv.no === ev.no)        // 跳過自己
-            && otherEv.eventDate === newDate && otherEv.campus === ev.campus
-            && ["pending", "approved"].includes(otherEv.status)
-            && otherEv.vehicles.some(v => plates.includes(v.plate)));
-        if (clash) {
-            return sendJson(res, 409, {
-                message: `同一台車在 ${newDate} 已經登記過${ev.campus}（${clash.app.id}・活動 ${clash.ev.no}），不能改到這一天`,
-            });
-        }
-
-        const oldDate = ev.eventDate;
-        ev.eventDate = newDate;
-        ev.dateChangedAt = new Date().toISOString();               // 記錄修改時間
-        writeData(list);
-
-        const mail = sendMail("dateChanged", [app.email, ADMIN_EMAIL],
-            `【臨時停車申請】活動日期已調整（單號 ${app.id}・活動 ${ev.no}）`, [
-                `${app.applicant} 您好：`,
-                `管理員已將以下活動的日期從 ${oldDate} 調整為 ${newDate}，審核狀態不變。`,
-                "",
-                ...appSummary(app, [ev]),
-                "",
-                "如日期有誤，請與總務處聯繫（此信同時寄給管理員留存）",
-            ]);
-        return sendJson(res, 200, { ...app, mails: [mail] });
     }
 
     // 審核某個活動：核准或退件（同一張申請的每個活動分開審）

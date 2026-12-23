@@ -8,7 +8,7 @@
 //
 // 一張申請可以有好幾個活動，審核是「以活動為單位」：
 //   清單：一個活動一張卡片（同一張申請的活動會分開列出）
-//   詳細頁：整張申請的資料 + 每個活動各自的車輛、簽核進度、核准 / 退件按鈕、修改日期
+//   詳細頁：整張申請的資料 + 每個活動各自的車輛、簽核進度、核准 / 退件按鈕
 //
 // 申請清單裡有兩個分頁：
 //   申請審核：一個活動一張卡片，可搜尋、篩選、分組
@@ -620,10 +620,6 @@ async function showDetail(focusNo = currentNo) {
             list.appendChild(li);
         });
 
-        // 待審核、已核准的活動，管理員可以改日期（退件、取消的不行）
-        card.querySelector("[data-edit-date]").hidden = !["pending", "approved"].includes(ev.status);
-        card.dataset.date = ev.eventDate;                          // 修改日期時，輸入框先放原本的日期
-
         fillTimeline(card, app, ev);
         card.querySelector(".review-actions").hidden = ev.status !== "pending";   // 只有待審核的活動才能審
         box.appendChild(card);
@@ -665,49 +661,11 @@ async function review(no, status) {
     showDetail(no);                                                // 重新抓最新狀態，並停在剛剛審核的活動
 }
 
-// ===== 管理員修改某個活動的日期 =====
-// 例如申請人打電話說活動延期：伺服器改好後會寄信通知申請人和管理員
-// 不能改到「同一台車已經在同一天、同一個校區登記過」的日期（伺服器會檢查）
-async function changeDate(no, newDate, oldDate) {
-    if (!newDate || newDate === oldDate) return showDetail(no);   // 沒改 → 直接收起來
-    if (!confirm(`確定把活動 ${no} 的日期從 ${formatDate(oldDate)} 改成 ${formatDate(newDate)}？\n（會寄信通知申請人）`)) return;
-    try {
-        // 網址：/api/applications/單號/events/活動編號/date
-        const result = await api("PATCH", `/api/applications/${encodeURIComponent(currentId)}/events/${no}/date`, { eventDate: newDate });
-        showMailToasts(result.mails);                              // 右下角跳出寄給申請人和管理員的通知
-    } catch (error) {
-        return handleError(error);                                 // 例如「同一台車在 … 已經登記過」
-    }
-    showDetail(no);                                                // 重新抓最新資料，停在剛剛改的活動
-}
-
-// 審核按鈕、修改日期按鈕都是 JS 產生的（每個活動一組）→ 監聽外層（事件委派）
-const detailEvents = document.getElementById("detail-events");
-
-detailEvents.addEventListener("click", (event) => {
-    const card = event.target.closest(".detail-event");
-    if (!card) return;
-    const no = Number(card.dataset.no);
-    const form = card.querySelector(".date-edit");
-
-    if (event.target.closest("[data-action]")) {                   // 核准 / 退件
-        review(no, event.target.closest("[data-action]").dataset.action);
-    } else if (event.target.closest("[data-edit-date]")) {         // 修改日期 → 打開日期輸入框
-        form.hidden = false;
-        card.querySelector(".date-row").hidden = true;
-        form.querySelector("input").value = card.dataset.date;
-        form.querySelector("input").focus();
-    } else if (event.target.closest("[data-cancel-date]")) {       // 取消 → 收起來
-        form.hidden = true;
-        card.querySelector(".date-row").hidden = false;
-    }
-});
-
-// 按「儲存」（表單送出）
-detailEvents.addEventListener("submit", (event) => {
-    event.preventDefault();                                        // 擋住表單預設的重新整理
-    const card = event.target.closest(".detail-event");
-    changeDate(Number(card.dataset.no), event.target.querySelector("input").value, card.dataset.date);
+// 審核按鈕是 JS 產生的（每個活動一組）→ 監聽外層（事件委派）
+document.getElementById("detail-events").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-action]");
+    if (!btn) return;
+    review(Number(btn.closest(".detail-event").dataset.no), btn.dataset.action);
 });
 
 

@@ -189,61 +189,6 @@
     margin-top: 4px;
 }
 
-/* 活動日期那一行：日期靠左、「修改日期」靠右 */
-.date-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-}
-
-.date-row[hidden],
-.btn-edit-date[hidden] {
-    display: none;
-}
-
-.btn-edit-date {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-bottom: 12px;                    /* 和日期文字的下邊距對齊 */
-    padding: 4px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background-color: var(--surface);
-    color: var(--text-muted);
-    font: inherit;
-    font-size: 13px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.btn-edit-date:hover {
-    border-color: #3b82f6;
-    color: #3b82f6;
-}
-
-/* 修改日期的小表單：日期輸入框 + 儲存 + 取消 */
-.date-edit {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 4px 0 12px;
-}
-
-.date-edit[hidden] {
-    display: none;
-}
-
-.date-edit .date-input {
-    flex: 1 1 160px;
-}
-
-.date-edit .btn-dark {
-    padding: 8px 16px;
-    font-size: 14px;
-}
-
 .detail-event.focused {                     /* 從清單點進來的那個活動：外框亮起來 */
     outline: 2px solid #3b82f6;
     outline-offset: 2px;

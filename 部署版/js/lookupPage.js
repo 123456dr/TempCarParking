@@ -3,7 +3,7 @@
 //
 // 兩種查詢方式：
 //   車主查詢：車號 + 車主電話後三碼 → 只看到有自己這台車的申請，不能撤回
-//   申請人查詢：申請單號 + Email → 列出這個 Email 名下尚未過期的活動，每個活動可以分開撤回
+//   申請人查詢：申請單號 + Email → 列出這個 Email 名下所有活動（已過期的會標註、不能撤回），每個活動可以分開撤回
 //
 // 驗證、錯誤次數限制、撤回都在 server.js 裡做，瀏覽器這邊改不到
 // =================================================================
@@ -36,6 +36,19 @@ function showCount(box, count) {
     box.appendChild(p);
 }
 
+// 依活動日期排序：還沒過期的排前面（日期近的在上面），已過期的排後面（最近過期的在上面）
+function sortByDate(a, b) {
+    const expiredA = isExpired(a), expiredB = isExpired(b);
+    if (expiredA !== expiredB) return expiredA ? 1 : -1;
+    return expiredA ? b.eventDate.localeCompare(a.eventDate) : a.eventDate.localeCompare(b.eventDate);
+}
+
+// 已過期的活動：日期後面顯示「已過期」小標籤
+function markExpired(card, ev) {
+    card.querySelector(".expired-tag").hidden = !isExpired(ev);
+    card.classList.toggle("is-expired", isExpired(ev));            // 整張卡片淡一點（CSS）
+}
+
 // 活動日期加上星期，例如 2026/12/18（星期五）
 function dateText(value) {
     return formatDate(value) + "（" + getWeekday(value) + "）";
@@ -66,7 +79,7 @@ ownerForm.addEventListener("submit", async (event) => {
     ownerError.textContent = found.length ? "" : "查無資料，請確認車號與電話後三碼是否正確。";
     if (found.length) showCount(ownerResult, found.length);
 
-    found.forEach(ev => {                                          // 每一筆是一個活動裡的這台車
+    found.sort(sortByDate).forEach(ev => {                                          // 每一筆是一個活動裡的這台車
         const card = cloneTemplate("owner-template");
         fillKeys(card, {
             ...ev,
@@ -76,6 +89,7 @@ ownerForm.addEventListener("submit", async (event) => {
             note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
         });
         card.querySelector(".status-badge").classList.add("status-" + ev.status);
+        markExpired(card, ev);
         ownerResult.appendChild(card);
     });
 });
@@ -107,8 +121,9 @@ async function searchApplicant() {
         applicantError.textContent = "查無資料，請確認申請單號與 Email 是否正確。";
         return;
     }
-    const list = result.applications;
-    applicantError.textContent = list.length ? "" : "目前沒有尚未過期的申請。";
+    // 伺服器回傳這個 Email 名下的所有活動（已過期的也有），排序後已過期的排在後面並標註
+    const list = result.applications.sort(sortByDate);
+    applicantError.textContent = list.length ? "" : "目前沒有任何申請。";
     if (list.length) showCount(applicantResult, list.length);
 
     list.forEach(ev => {                                           // 每一筆是一個活動
@@ -123,10 +138,11 @@ async function searchApplicant() {
             note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
         });
         card.querySelector(".status-badge").classList.add("status-" + ev.status);
+        markExpired(card, ev);
 
-        // 待審核、已核准才可以撤回；已退件、已取消的不顯示按鈕
+        // 待審核、已核准、而且還沒過期才可以撤回；已退件、已取消、已過期的不顯示按鈕
         const cancelBtn = card.querySelector(".btn-cancel");
-        cancelBtn.hidden = !["pending", "approved"].includes(ev.status);
+        cancelBtn.hidden = isExpired(ev) || !["pending", "approved"].includes(ev.status);
         cancelBtn.dataset.id = ev.id;                              // 撤回鈕記住自己是哪張申請的第幾個活動
         cancelBtn.dataset.no = ev.no;
         applicantResult.appendChild(card);
@@ -167,3 +183,77 @@ if (params.get("tab") === "applicant") {
     switchTab("applicant");
     idInput.value = params.get("id") || "";
 }
+
+
+// ===== 「帶入範例資料」按鈕：按下去會出現選單，選一筆就填好查詢欄位（不會自動按查詢） =====
+// 部署版的資料在伺服器，瀏覽器拿不到全部申請 → 範例的查詢資料直接寫在這裡
+// 三筆都在 data/applications.json 的預設資料裡：
+//   過期：活動日期已經過了 → 查得到，但會標註「已過期」、不能撤回
+//   範例二：一個活動、兩台車，已核准
+//   範例三：兩個活動，一個待審核、一個已退件（同一張申請分開審核）
+const SAMPLES = [
+    { label: "過期", desc: "晉級的巨人日・2009/09/09", id: "UT-261220-01", email: "yeager@example.com", plate: "AOT-0909", last3: "909" },
+    { label: "範例二", desc: "自由之日・2027/01/23", id: "UT-261219-01", email: "everybody@example.com", plate: "FRE-0123", last3: "301" },
+    { label: "範例三", desc: "壁外調查說明會 等 2 個活動", id: "UT-261215-01", email: "mikasa@example.com", plate: "SCT-0001", last3: "810" },
+];
+
+// 填入欄位，並送出 input 事件（車號才會自動轉大寫、補 -）
+function setSample(input, value) {
+    input.value = value;
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }));
+}
+
+// 把某一筆範例填進車主查詢或申請人查詢的欄位
+function fillSample(form, sample) {
+    if (form === "owner") {
+        setSample(document.getElementById("owner-plate"), sample.plate);
+        setSample(document.getElementById("owner-last3"), sample.last3);
+    } else {
+        setSample(idInput, sample.id);
+        setSample(emailInput, sample.email);
+    }
+}
+
+// 打開 / 關閉某一個選單
+function toggleSampleMenu(btn, open) {
+    const menu = btn.nextElementSibling;
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", open);
+}
+
+document.querySelectorAll("[data-sample]").forEach(btn => {
+    // 在按鈕後面放一個選單（三個選項）
+    const menu = document.createElement("div");
+    menu.className = "sample-menu";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+    menu.append(...SAMPLES.map(sample => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.setAttribute("role", "menuitem");
+        const title = document.createElement("strong");
+        title.textContent = sample.label;
+        const desc = document.createElement("small");
+        desc.textContent = sample.desc;
+        item.append(title, desc);
+        item.addEventListener("click", () => {
+            fillSample(btn.dataset.sample, sample);
+            toggleSampleMenu(btn, false);
+        });
+        return item;
+    }));
+    btn.after(menu);
+    btn.setAttribute("aria-haspopup", "menu");
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", () => toggleSampleMenu(btn, menu.hidden));   // 關著就打開、開著就關起來
+});
+
+// 點選單外面、或按 Esc → 關掉選單
+document.addEventListener("click", (event) => {
+    document.querySelectorAll("[data-sample]").forEach(btn => {
+        if (!btn.parentElement.contains(event.target)) toggleSampleMenu(btn, false);
+    });
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") document.querySelectorAll("[data-sample]").forEach(btn => toggleSampleMenu(btn, false));
+});

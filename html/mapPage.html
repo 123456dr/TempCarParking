@@ -32,6 +32,17 @@
             color: var(--text-muted);
             font-size: 14px;
         }
+
+        .map-credit {                       /* 圖片來源：小小一行，放在說明文字下面 */
+            display: block;
+            margin-top: 6px;
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        .map-credit a {
+            color: inherit;
+        }
     </style>
 </head>
 <body class="page-with-flow-footer">
@@ -53,7 +64,10 @@
 
         <figure class="campus-map-card">
             <img id="campus-map-image" src="../assets/map.svg" alt="博愛校區完整平面圖">
-            <figcaption><span id="parking-map-legend">P｜愛國西路校門，核准車輛由此進入校內地下停車場。</span></figcaption>
+            <figcaption>
+                <span id="parking-map-legend">P｜愛國西路校門，核准車輛由此進入校內地下停車場。</span>
+                <small class="map-credit">圖片來源：<a href="https://www.utaipei.edu.tw/" target="_blank" rel="noopener">臺北市立大學校網</a></small>
+            </figcaption>
         </figure>
 
     </main>

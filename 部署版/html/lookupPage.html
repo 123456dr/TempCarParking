@@ -35,6 +35,9 @@
         <!-- ===== 車主查詢：車號 + 車主電話後三碼，只能看、不能撤回 ===== -->
         <section id="panel-owner" role="tabpanel" aria-labelledby="tab-owner">
             <form class="card" id="owner-form">
+                <div class="sample-bar">
+                    <button type="button" class="btn-sample" data-sample="owner"><i class="ph ph-magic-wand"></i> 帶入範例資料 <i class="ph ph-caret-down"></i></button>
+                </div>
                 <p class="form-hint">只會列出有登記您這台車的申請，無法修改或撤回。</p>
                 <label class="field">
                     <span>車號</span>
@@ -52,9 +55,12 @@
             <div id="owner-result"></div>
         </section>
 
-        <!-- ===== 申請人查詢：申請單號 + Email，列出名下尚未過期的申請，可以撤回 ===== -->
+        <!-- ===== 申請人查詢：申請單號 + Email，列出名下所有申請（已過期的會標註），可以撤回 ===== -->
         <section id="panel-applicant" role="tabpanel" aria-labelledby="tab-applicant" hidden>
             <form class="card" id="applicant-form">
+                <div class="sample-bar">
+                    <button type="button" class="btn-sample" data-sample="applicant"><i class="ph ph-magic-wand"></i> 帶入範例資料 <i class="ph ph-caret-down"></i></button>
+                </div>
                 <p class="form-hint">輸入申請單號與 Email，可查看或撤回您的活動。</p>
                 <label class="field">
                     <span>申請單號</span>
@@ -81,7 +87,7 @@
             </div>
             <ul class="info-list">
                 <li><span class="info-label">車號</span><span data-key="plate"></span></li>
-                <li><span class="info-label">活動日期</span><span data-key="date"></span></li>
+                <li><span class="info-label">活動日期</span><span data-key="date"></span><span class="expired-tag" hidden>已過期</span></li>
                 <li><span class="info-label">停車校區</span><span data-key="campus"></span></li>
                 <li><span class="info-label">進入時間</span><span data-key="entryTime"></span></li>
                 <li><span class="info-label">申請單位</span><span data-key="applicantUnit"></span></li>
@@ -102,7 +108,7 @@
             </div>
             <ul class="info-list">
                 <li><span class="info-label">申請人</span><span data-key="applicantUnit"></span></li>
-                <li><span class="info-label">活動日期</span><span data-key="date"></span></li>
+                <li><span class="info-label">活動日期</span><span data-key="date"></span><span class="expired-tag" hidden>已過期</span></li>
                 <li><span class="info-label">停車校區</span><span data-key="campus"></span></li>
                 <li><span class="info-label">車輛</span><span data-key="vehicleText"></span></li>
             </ul>

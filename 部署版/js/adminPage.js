@@ -8,7 +8,11 @@
 //
 // 一張申請可以有好幾個活動，審核是「以活動為單位」：
 //   清單：一個活動一張卡片（同一張申請的活動會分開列出）
-//   詳細頁：整張申請的資料 + 每個活動各自的車輛、簽核進度、核准 / 退件按鈕
+//   詳細頁：整張申請的資料 + 每個活動各自的車輛、簽核進度、核准 / 退件按鈕、修改日期
+//
+// 申請清單裡有兩個分頁：
+//   申請審核：一個活動一張卡片，可搜尋、篩選、分組
+//   停車名冊：選一天或一段日期，一台車一列的表格，可列印、匯出 Excel（CSV）
 //
 // 和網頁 DEMO 版的差別：
 //   帳密存在伺服器的 .env，比對也在 server.js 裡做，這個檔案完全沒有密碼。
@@ -62,6 +66,15 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
         errorEl.textContent = error.message;                       // 「帳號或密碼錯誤」或「請 60 秒後再試」
     }
 });
+
+// 示範用：點到帳號或密碼任一欄，就自動帶入帳號 admin（不會自動登入）
+// 部署版的密碼設定在伺服器的 .env 裡，網頁不知道 → 密碼要自己輸入
+function fillDemoLogin() {
+    const user = document.getElementById("login-user");
+    if (!user.value) user.value = "admin";
+}
+document.getElementById("login-user").addEventListener("focus", fillDemoLogin);
+document.getElementById("login-pass").addEventListener("focus", fillDemoLogin);
 
 // 按下「登出」：請伺服器作廢憑證，再清掉自己存的那份
 document.getElementById("btn-logout").addEventListener("click", async () => {
@@ -125,7 +138,25 @@ async function showList() {
     }
     show("view-list");
     renderList();
+    restoreRoster();
+    renderRoster();
+    showTab(sessionStorage.getItem("adminTab") || "review");       // 回到上次看的分頁
 }
+
+// ===== 分頁：申請審核 / 停車名冊 =====
+function showTab(name) {
+    document.querySelectorAll(".admin-tabs [data-tab]").forEach(btn => {
+        const selected = btn.dataset.tab === name;
+        btn.setAttribute("aria-selected", selected);               // 選中的分頁底下有一條線（CSS）
+        document.getElementById("tab-" + btn.dataset.tab).hidden = !selected;
+    });
+    sessionStorage.setItem("adminTab", name);
+}
+
+document.querySelector(".admin-tabs").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-tab]");
+    if (btn) showTab(btn.dataset.tab);
+});
 
 // 依照篩選、搜尋、排列方式，把 allEvents 畫成清單（不用重新向伺服器要資料）
 // 清單上一張卡片 = 一個活動（審核的單位）
@@ -251,6 +282,268 @@ function groupEvents(events, mode) {
 }
 
 
+// ===== 停車名冊：選日期 → 一台車一列的表格，可列印、匯出 Excel =====
+// 給負責單位（警衛室、停車場）用：當天有哪些車會進來、幾點、哪個校區，一眼看完、方便抄寫
+
+const rosterBar = document.getElementById("roster-bar");
+const rosterFrom = document.getElementById("roster-from");
+const rosterTo = document.getElementById("roster-to");
+const rosterCampus = document.getElementById("roster-campus");
+const rosterStatus = document.getElementById("roster-status");
+
+// Date → "2026-12-18"（用電腦的時區，不用 toISOString，不然台灣早上 8 點前會變成前一天）
+function toDateValue(date) {
+    const pad = n => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// "2026-12-18" 加減幾天
+function addDays(value, days) {
+    const date = new Date(value + "T00:00");
+    date.setDate(date.getDate() + days);
+    return toDateValue(date);
+}
+
+function rosterMode() {
+    return rosterBar.querySelector('input[name="roster-mode"]:checked').value;   // day / range
+}
+
+// 目前選的日期範圍：單日模式時，開始和結束是同一天；選反了就自動對調
+function rosterRange() {
+    const valid = value => /^\d{4}-\d{2}-\d{2}$/.test(value);   // 年份打錯（例如 5 位數）就當作沒填
+    const from = valid(rosterFrom.value) ? rosterFrom.value : toDateValue(new Date());
+    let to = rosterMode() === "range" && valid(rosterTo.value) ? rosterTo.value : from;
+    return from <= to ? [from, to] : [to, from];
+}
+
+// 名冊的資料：符合日期、校區、狀態的活動 → 攤平成「一台車一列」，依日期、校區、時間、車號排序
+function rosterRows() {
+    const [from, to] = rosterRange();
+    const campus = rosterCampus.value;
+    const statuses = rosterStatus.value === "all" ? null : rosterStatus.value.split(",");
+    return allEvents
+        .filter(ev => ev.eventDate >= from && ev.eventDate <= to)          // 日期是 yyyy-mm-dd，可以直接比大小
+        .filter(ev => campus === "all" || ev.campus === campus)
+        .filter(ev => !statuses || statuses.includes(ev.status))
+        .flatMap(ev => ev.vehicles.map(v => ({ ...v, ev })))
+        .sort((a, b) => a.ev.eventDate.localeCompare(b.ev.eventDate)
+            || a.ev.campus.localeCompare(b.ev.campus, "zh-Hant")
+            || a.entryTime.localeCompare(b.entryTime)
+            || a.plate.localeCompare(b.plate));
+}
+
+// 表格的欄位：標題、從一列資料拿值的方法
+const ROSTER_COLUMNS = [
+    { title: "日期", get: r => `${formatDate(r.ev.eventDate)}（${getWeekday(r.ev.eventDate).slice(2)}）` },
+    { title: "校區", get: r => r.ev.campus },
+    { title: "進入時間", get: r => r.entryTime },
+    { title: "車號", get: r => r.plate, className: "col-plate" },
+    { title: "車主", get: r => r.owner },
+    { title: "車主電話", get: r => r.phone },
+    { title: "活動名稱", get: r => r.ev.eventName },
+    { title: "申請單位", get: r => r.ev.unit },
+    { title: "申請人", get: r => r.ev.applicant },
+    { title: "單號", get: r => eventLabel(r.ev) },
+    { title: "狀態", get: r => STATUS_TEXT[r.ev.status] },
+];
+
+function renderRoster() {
+    const [from, to] = rosterRange();
+    const rows = rosterRows();
+    const box = document.getElementById("roster-result");
+    box.replaceChildren();
+
+    // 分隔線上的文字：「2026/12/18（星期五）共 3 輛車」
+    const dayText = value => `${formatDate(value)}（${getWeekday(value)}）`;
+    document.getElementById("roster-summary").textContent =
+        (from === to ? dayText(from) : `${dayText(from)} 至 ${dayText(to)}`) + `・共 ${rows.length} 輛車`;
+
+    if (rows.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "card roster-empty";
+        empty.textContent = "這段期間沒有符合條件的停車資料";
+        // 幫忙找「下一個有資料的日子」，按一下就跳過去
+        const next = nextRosterDate(to);
+        if (next) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-outline-sm";
+            btn.textContent = `跳到下一個有停車的日子：${dayText(next)}`;
+            btn.addEventListener("click", () => {
+                rosterFrom.value = next;
+                if (rosterMode() === "range") rosterTo.value = addDays(next, 6);
+                saveRoster();
+                renderRoster();
+            });
+            empty.append(document.createElement("br"), btn);
+        }
+        box.appendChild(empty);
+        return;
+    }
+
+    const table = document.createElement("table");
+    table.className = "roster-table";
+    const headRow = table.createTHead().insertRow();
+    ["#", ...ROSTER_COLUMNS.map(col => col.title)].forEach(title => {
+        const th = document.createElement("th");
+        th.textContent = title;
+        headRow.appendChild(th);
+    });
+
+    const body = table.createTBody();
+    let lastDate = "";
+    let no = 0;
+    rows.forEach(row => {
+        // 日期範圍：換到新的一天時，先插一列「2026/12/18（星期五） 3 輛」
+        if (from !== to && row.ev.eventDate !== lastDate) {
+            lastDate = row.ev.eventDate;
+            no = 0;
+            const dayRow = body.insertRow();
+            dayRow.className = "roster-day-row";
+            const cell = dayRow.insertCell();
+            cell.colSpan = ROSTER_COLUMNS.length + 1;
+            cell.textContent = dayText(lastDate);
+            const count = document.createElement("span");
+            count.className = "day-count";
+            count.textContent = `${rows.filter(r => r.ev.eventDate === lastDate).length} 輛`;
+            cell.appendChild(count);
+        }
+
+        const tr = body.insertRow();
+        const noCell = tr.insertCell();
+        noCell.className = "col-no";
+        noCell.dataset.label = "#";
+        noCell.textContent = ++no;
+
+        ROSTER_COLUMNS.forEach(col => {
+            const td = tr.insertCell();
+            td.dataset.label = col.title;                          // 手機版用：顯示在每一格前面的欄位名稱
+            if (col.className) td.className = col.className;
+            if (col.title === "單號") {                            // 單號可以點 → 打開那張申請的詳細頁
+                const link = document.createElement("a");
+                link.href = `?id=${encodeURIComponent(row.ev.id)}&no=${row.ev.no}`;
+                link.textContent = col.get(row);
+                td.appendChild(link);
+            } else if (col.title === "狀態") {
+                const badge = document.createElement("span");
+                badge.className = "status-badge status-" + row.ev.status;
+                badge.textContent = col.get(row);
+                td.appendChild(badge);
+            } else {
+                td.textContent = col.get(row);                     // 使用者輸入的資料 → 一律用 textContent
+            }
+        });
+    });
+
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    wrap.appendChild(table);
+    box.appendChild(wrap);
+}
+
+// 從某一天之後，找第一個有符合條件資料的日子（找不到就回傳 null）
+function nextRosterDate(after) {
+    const campus = rosterCampus.value;
+    const statuses = rosterStatus.value === "all" ? null : rosterStatus.value.split(",");
+    const dates = allEvents
+        .filter(ev => ev.eventDate > after)
+        .filter(ev => campus === "all" || ev.campus === campus)
+        .filter(ev => !statuses || statuses.includes(ev.status))
+        .map(ev => ev.eventDate)
+        .sort();
+    return dates[0] || null;
+}
+
+// 匯出 CSV：Excel 可以直接打開（開頭加 BOM，中文才不會變亂碼）
+function exportRoster() {
+    const rows = rosterRows();
+    if (rows.length === 0) return alert("這段期間沒有資料可以匯出");
+
+    // 一格的內容：有逗號、引號、換行時要用引號包起來；
+    // 開頭是 = + - @ 的文字前面加 '，避免被 Excel 當成公式執行（CSV 注入）
+    const cell = value => {
+        let text = String(value ?? "");
+        if (/^[=+\-@]/.test(text)) text = "'" + text;
+        return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    };
+    // 電話 0912345678 這種純數字，Excel 會把開頭的 0 吃掉 → 用 ="0912345678" 讓它當文字
+    const phone = value => /^0\d+$/.test(value) ? `="${value}"` : cell(value);
+
+    const lines = [
+        ["序號", ...ROSTER_COLUMNS.map(col => col.title)].map(cell).join(","),
+        ...rows.map((row, i) => [
+            i + 1,
+            ...ROSTER_COLUMNS.map(col => col.title === "車主電話" ? phone(col.get(row)) : cell(col.get(row))),
+        ].join(",")),
+    ];
+
+    const [from, to] = rosterRange();
+    const fileName = `臨時停車名冊_${from === to ? from : from + "_至_" + to}.csv`;
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
+    link.click();                                                  // 假裝點一下連結 → 瀏覽器開始下載
+    URL.revokeObjectURL(link.href);
+}
+
+// 記住名冊的設定（換頁、看完詳細資料回來時還在）
+function saveRoster() {
+    sessionStorage.setItem("roster", JSON.stringify({
+        mode: rosterMode(), from: rosterFrom.value, to: rosterTo.value,
+        campus: rosterCampus.value, status: rosterStatus.value,
+    }));
+}
+
+function restoreRoster() {
+    let saved = {};
+    try {
+        saved = JSON.parse(sessionStorage.getItem("roster")) || {};
+    } catch {
+        saved = {};
+    }
+    const today = toDateValue(new Date());
+    rosterBar.querySelector(`input[name="roster-mode"][value="${saved.mode === "range" ? "range" : "day"}"]`).checked = true;
+    rosterFrom.value = saved.from || today;
+    rosterTo.value = saved.to || addDays(rosterFrom.value, 6);   // 日期範圍預設一週
+    if (saved.campus) rosterCampus.value = saved.campus;
+    if (saved.status) rosterStatus.value = saved.status;
+    rosterBar.classList.toggle("is-range", rosterMode() === "range");
+}
+
+// 工具列任何設定改了 → 重新產生表格
+rosterBar.addEventListener("change", () => {
+    if (rosterMode() === "range" && rosterTo.value < rosterFrom.value) rosterTo.value = rosterFrom.value;
+    rosterBar.classList.toggle("is-range", rosterMode() === "range");   // 範圍模式才顯示結束日期
+    saveRoster();
+    renderRoster();
+});
+
+// 前一天 / 後一天 / 今天
+function moveRoster(days) {
+    rosterFrom.value = days === 0 ? toDateValue(new Date()) : addDays(rosterRange()[0], days);
+    if (rosterMode() === "range") rosterTo.value = addDays(rosterFrom.value, 6);
+    saveRoster();
+    renderRoster();
+}
+document.getElementById("roster-prev").addEventListener("click", () => moveRoster(-1));
+document.getElementById("roster-next").addEventListener("click", () => moveRoster(1));
+document.getElementById("roster-today").addEventListener("click", () => moveRoster(0));
+
+// 點日期框任何地方都直接打開日曆（不用剛好點到右邊的小圖示）；鍵盤輸入一樣可以用
+document.addEventListener("click", (event) => {
+    if (!event.target.matches(".date-input")) return;
+    try {
+        event.target.showPicker();
+    } catch {
+        // 比較舊的瀏覽器沒有 showPicker → 維持原本的用法
+    }
+});
+
+document.getElementById("roster-export").addEventListener("click", exportRoster);
+document.getElementById("roster-print").addEventListener("click", () => window.print());
+
+
 // ===== 畫面 3：詳細資料 =====
 
 // 設定時間軸的某一步：state 是 done / current / locked / rejected，圖示和顏色由 CSS 決定
@@ -327,6 +620,10 @@ async function showDetail(focusNo = currentNo) {
             list.appendChild(li);
         });
 
+        // 待審核、已核准的活動，管理員可以改日期（退件、取消的不行）
+        card.querySelector("[data-edit-date]").hidden = !["pending", "approved"].includes(ev.status);
+        card.dataset.date = ev.eventDate;                          // 修改日期時，輸入框先放原本的日期
+
         fillTimeline(card, app, ev);
         card.querySelector(".review-actions").hidden = ev.status !== "pending";   // 只有待審核的活動才能審
         box.appendChild(card);
@@ -368,11 +665,49 @@ async function review(no, status) {
     showDetail(no);                                                // 重新抓最新狀態，並停在剛剛審核的活動
 }
 
-// 審核按鈕是 JS 產生的（每個活動一組）→ 監聽外層（事件委派）
-document.getElementById("detail-events").addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-action]");
-    if (!btn) return;
-    review(Number(btn.closest(".detail-event").dataset.no), btn.dataset.action);
+// ===== 管理員修改某個活動的日期 =====
+// 例如申請人打電話說活動延期：伺服器改好後會寄信通知申請人和管理員
+// 不能改到「同一台車已經在同一天、同一個校區登記過」的日期（伺服器會檢查）
+async function changeDate(no, newDate, oldDate) {
+    if (!newDate || newDate === oldDate) return showDetail(no);   // 沒改 → 直接收起來
+    if (!confirm(`確定把活動 ${no} 的日期從 ${formatDate(oldDate)} 改成 ${formatDate(newDate)}？\n（會寄信通知申請人）`)) return;
+    try {
+        // 網址：/api/applications/單號/events/活動編號/date
+        const result = await api("PATCH", `/api/applications/${encodeURIComponent(currentId)}/events/${no}/date`, { eventDate: newDate });
+        showMailToasts(result.mails);                              // 右下角跳出寄給申請人和管理員的通知
+    } catch (error) {
+        return handleError(error);                                 // 例如「同一台車在 … 已經登記過」
+    }
+    showDetail(no);                                                // 重新抓最新資料，停在剛剛改的活動
+}
+
+// 審核按鈕、修改日期按鈕都是 JS 產生的（每個活動一組）→ 監聽外層（事件委派）
+const detailEvents = document.getElementById("detail-events");
+
+detailEvents.addEventListener("click", (event) => {
+    const card = event.target.closest(".detail-event");
+    if (!card) return;
+    const no = Number(card.dataset.no);
+    const form = card.querySelector(".date-edit");
+
+    if (event.target.closest("[data-action]")) {                   // 核准 / 退件
+        review(no, event.target.closest("[data-action]").dataset.action);
+    } else if (event.target.closest("[data-edit-date]")) {         // 修改日期 → 打開日期輸入框
+        form.hidden = false;
+        card.querySelector(".date-row").hidden = true;
+        form.querySelector("input").value = card.dataset.date;
+        form.querySelector("input").focus();
+    } else if (event.target.closest("[data-cancel-date]")) {       // 取消 → 收起來
+        form.hidden = true;
+        card.querySelector(".date-row").hidden = false;
+    }
+});
+
+// 按「儲存」（表單送出）
+detailEvents.addEventListener("submit", (event) => {
+    event.preventDefault();                                        // 擋住表單預設的重新整理
+    const card = event.target.closest(".detail-event");
+    changeDate(Number(card.dataset.no), event.target.querySelector("input").value, card.dataset.date);
 });
 
 

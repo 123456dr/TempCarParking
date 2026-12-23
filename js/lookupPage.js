@@ -3,7 +3,7 @@
 //
 // 兩種查詢方式：
 //   車主查詢：車號 + 車主電話後三碼 → 只看到有自己這台車的申請，不能撤回
-//   申請人查詢：申請單號 + Email → 列出這個 Email 名下尚未過期的活動，每個活動可以分開撤回
+//   申請人查詢：申請單號 + Email → 列出這個 Email 名下所有活動（已過期的會標註、不能撤回），每個活動可以分開撤回
 //
 // 網頁版沒有伺服器：資料從 localStorage 讀（data.js 的 loadAll），寄信用 mail.js 模擬
 // ⚠️ 驗證在瀏覽器裡做，F12 可以繞過，所以只適合展示；部署版的驗證在 server.js
@@ -37,6 +37,19 @@ function showCount(box, count) {
     box.appendChild(p);
 }
 
+// 依活動日期排序：還沒過期的排前面（日期近的在上面），已過期的排後面（最近過期的在上面）
+function sortByDate(a, b) {
+    const expiredA = isExpired(a), expiredB = isExpired(b);
+    if (expiredA !== expiredB) return expiredA ? 1 : -1;
+    return expiredA ? b.eventDate.localeCompare(a.eventDate) : a.eventDate.localeCompare(b.eventDate);
+}
+
+// 已過期的活動：日期後面顯示「已過期」小標籤
+function markExpired(card, ev) {
+    card.querySelector(".expired-tag").hidden = !isExpired(ev);
+    card.classList.toggle("is-expired", isExpired(ev));            // 整張卡片淡一點（CSS）
+}
+
 // 活動日期加上星期，例如 2026/12/18（星期五）
 function dateText(value) {
     return formatDate(value) + "（" + getWeekday(value) + "）";
@@ -64,7 +77,7 @@ ownerForm.addEventListener("submit", async (event) => {
     const found = flattenEvents(await loadAll())
         .filter(ev => /^\d{3}$/.test(last3) && ev.vehicles.some(v =>
             v.plate === plate && v.phone.replace(/\D/g, "").endsWith(last3)))
-        .sort((a, b) => a.eventDate.localeCompare(b.eventDate))
+        .sort(sortByDate)
         .map(ev => {
             const vehicle = ev.vehicles.find(v => v.plate === plate);
             return { ...ev, plate: vehicle.plate, entryTime: vehicle.entryTime };   // 只放自己這台車的資料
@@ -86,6 +99,7 @@ ownerForm.addEventListener("submit", async (event) => {
             note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
         });
         card.querySelector(".status-badge").classList.add("status-" + ev.status);
+        markExpired(card, ev);
         ownerResult.appendChild(card);
     });
 });
@@ -126,11 +140,11 @@ async function searchApplicant(countFailure = true) {
     }
     clearFailures("lookup");
 
-    // 同一個 Email 名下、還沒過期的活動，依活動日期排序（一個活動一筆）
+    // 同一個 Email 名下的所有活動（一個活動一筆）；已過期的也列出來，排在後面並標註
     const list = flattenEvents(all)
-        .filter(ev => ev.email.toLowerCase() === email && !isExpired(ev))
-        .sort((a, b) => a.eventDate.localeCompare(b.eventDate));
-    applicantError.textContent = list.length ? "" : "目前沒有尚未過期的申請。";
+        .filter(ev => ev.email.toLowerCase() === email)
+        .sort(sortByDate);
+    applicantError.textContent = list.length ? "" : "目前沒有任何申請。";
     if (list.length) showCount(applicantResult, list.length);
 
     list.forEach(ev => {                                           // 每一筆是一個活動
@@ -145,10 +159,11 @@ async function searchApplicant(countFailure = true) {
             note: ev.status === "rejected" ? "退件原因：" + ev.reviewNote : "",
         });
         card.querySelector(".status-badge").classList.add("status-" + ev.status);
+        markExpired(card, ev);
 
-        // 待審核、已核准才可以撤回；已退件、已取消的不顯示按鈕
+        // 待審核、已核准、而且還沒過期才可以撤回；已退件、已取消、已過期的不顯示按鈕
         const cancelBtn = card.querySelector(".btn-cancel");
-        cancelBtn.hidden = !["pending", "approved"].includes(ev.status);
+        cancelBtn.hidden = isExpired(ev) || !["pending", "approved"].includes(ev.status);
         cancelBtn.dataset.id = ev.id;                              // 撤回鈕記住自己是哪張申請的第幾個活動
         cancelBtn.dataset.no = ev.no;
         applicantResult.appendChild(card);
@@ -211,3 +226,96 @@ if (params.get("tab") === "applicant") {
     switchTab("applicant");
     idInput.value = params.get("id") || "";
 }
+
+
+// ===== 「帶入範例資料」按鈕：按下去會出現選單，選一筆就填好查詢欄位（不會自動按查詢） =====
+// 三筆都是 seed.json 裡的示範資料：
+//   過期：活動日期已經過了 → 查得到，但會標註「已過期」、不能撤回
+//   範例二：一個活動、兩台車，已核准
+//   範例三：兩個活動，一個待審核、一個已退件（同一張申請分開審核）
+const SAMPLES = [
+    { label: "過期", id: "UT-261220-01" },
+    { label: "範例二", id: "UT-261219-01" },
+    { label: "範例三", id: "UT-261215-01" },
+];
+
+// 選單每一項下面的小字，例如「晉級的巨人日・2009/09/09」「壁外調查說明會 等 2 個活動」
+function sampleDesc(app) {
+    if (!app) return "找不到這筆資料（請先清除暫存資料）";
+    const first = app.events[0];
+    return app.events.length > 1
+        ? `${first.eventName} 等 ${app.events.length} 個活動`
+        : `${first.eventName}・${formatDate(first.eventDate)}`;
+}
+
+// 填入欄位，並送出 input 事件（車號才會自動轉大寫、補 -）
+function setSample(input, value) {
+    input.value = value;
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }));
+}
+
+// 把某一筆申請填進車主查詢或申請人查詢的欄位
+function fillSample(form, app) {
+    if (form === "owner") {
+        // 車主查詢：第一個還沒過期的活動裡的第一台車（都過期就用第一個活動）→ 車號 + 電話後三碼
+        const ev = app.events.find(item => !isExpired(item)) || app.events[0];
+        const car = ev.vehicles[0];
+        setSample(document.getElementById("owner-plate"), car.plate);
+        setSample(document.getElementById("owner-last3"), car.phone.replace(/\D/g, "").slice(-3));
+    } else {
+        // 申請人查詢：申請單號 + Email
+        setSample(idInput, app.id);
+        setSample(emailInput, app.email);
+    }
+}
+
+// 打開 / 關閉某一個選單
+function toggleSampleMenu(btn, open) {
+    const menu = btn.nextElementSibling;
+    menu.hidden = !open;
+    btn.setAttribute("aria-expanded", open);
+}
+
+document.querySelectorAll("[data-sample]").forEach(btn => {
+    // 在按鈕後面放一個選單（三個選項）；選單的內容等按下去時才用最新的資料產生
+    const menu = document.createElement("div");
+    menu.className = "sample-menu";
+    menu.setAttribute("role", "menu");
+    menu.hidden = true;
+    btn.after(menu);
+    btn.setAttribute("aria-haspopup", "menu");
+    btn.setAttribute("aria-expanded", "false");
+
+    btn.addEventListener("click", async () => {
+        if (!menu.hidden) return toggleSampleMenu(btn, false);   // 已經打開 → 再按一次就關起來
+        const apps = await loadAll();
+        menu.replaceChildren(...SAMPLES.map(sample => {
+            const app = apps.find(item => item.id === sample.id);
+            const item = document.createElement("button");
+            item.type = "button";
+            item.setAttribute("role", "menuitem");
+            item.disabled = !app;                                  // 資料被刪掉了 → 不能選
+            const title = document.createElement("strong");
+            title.textContent = sample.label;
+            const desc = document.createElement("small");
+            desc.textContent = sampleDesc(app);                    // 資料是 JSON 來的 → 用 textContent
+            item.append(title, desc);
+            item.addEventListener("click", () => {
+                fillSample(btn.dataset.sample, app);
+                toggleSampleMenu(btn, false);
+            });
+            return item;
+        }));
+        toggleSampleMenu(btn, true);
+    });
+});
+
+// 點選單外面、或按 Esc → 關掉選單
+document.addEventListener("click", (event) => {
+    document.querySelectorAll("[data-sample]").forEach(btn => {
+        if (!btn.parentElement.contains(event.target)) toggleSampleMenu(btn, false);
+    });
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") document.querySelectorAll("[data-sample]").forEach(btn => toggleSampleMenu(btn, false));
+});

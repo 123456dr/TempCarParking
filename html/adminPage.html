@@ -15,7 +15,7 @@
 <body class="page-with-flow-footer">
     <div id="navbar-placeholder"></div>                             <!-- 導航欄這樣引入 -->
 
-    <main class="page">
+    <main class="page admin-page">
 
         <!-- ===== 畫面 1：登入 ===== -->
         <section id="view-login" hidden>
@@ -28,11 +28,11 @@
             <form class="card" id="login-form">
                 <label class="field">
                     <span>帳號</span>
-                    <input class="input" type="text" id="login-user" autocomplete="username" required>
+                    <input class="input" type="text" id="login-user" placeholder="admin" autocomplete="username" required>
                 </label>
                 <label class="field">
                     <span>密碼</span>
-                    <input class="input" type="password" id="login-pass" autocomplete="current-password" required>
+                    <input class="input" type="password" id="login-pass" placeholder="aaa" autocomplete="current-password" required>
                 </label>
                 <p class="error-msg" id="login-error"></p>
                 <button type="submit" class="btn-dark btn-block">登入</button>
@@ -51,42 +51,100 @@
                 <button type="button" class="btn-logout" id="btn-logout"><i class="ph ph-sign-out"></i> 登出</button>
             </div>
 
-            <!-- 篩選區：搜尋 + 審核狀態（分段按鈕）+ 日期、排列方式（下拉選單）；改了之後 JS 會重新顯示清單 -->
-            <div class="card filter-bar" id="filter-bar">
-                <label class="search-box">
-                    <i class="ph ph-magnifying-glass"></i>
-                    <input type="search" id="filter-keyword" placeholder="搜尋申請人、Email、單位、活動或車號" aria-label="搜尋申請">
-                </label>
-
-                <div class="status-tabs" role="radiogroup" aria-label="依審核狀態篩選">
-                    <label><input type="radio" name="status" value="all" checked><span>全部<em data-count="all"></em></span></label>
-                    <label><input type="radio" name="status" value="pending"><span>待審核<em data-count="pending"></em></span></label>
-                    <label><input type="radio" name="status" value="approved"><span>已核准<em data-count="approved"></em></span></label>
-                    <label><input type="radio" name="status" value="rejected"><span>已退件<em data-count="rejected"></em></span></label>
-                    <label><input type="radio" name="status" value="cancelled"><span>已取消<em data-count="cancelled"></em></span></label>
-                </div>
-
-                <div class="filter-selects">
-                    <label class="select-field">
-                        <i class="ph ph-calendar-blank"></i>
-                        <select name="expiry" aria-label="依活動日期篩選">
-                            <option value="all">全部日期</option>
-                            <option value="active">未過期</option>
-                            <option value="expired">已過期</option>
-                        </select>
-                    </label>
-                    <label class="select-field">
-                        <i class="ph ph-rows"></i>
-                        <select name="group" aria-label="排列方式">
-                            <option value="status">依狀態排列</option>
-                            <option value="applicant">同申請人一組</option>
-                            <option value="plate">同車號一組</option>
-                        </select>
-                    </label>
-                </div>
+            <!-- 兩個分頁：申請審核（卡片清單）、停車名冊（表格，可列印、匯出） -->
+            <div class="admin-tabs" role="tablist" aria-label="管理功能">
+                <button type="button" role="tab" id="tab-btn-review" data-tab="review" aria-controls="tab-review" aria-selected="true">
+                    <i class="ph ph-list-checks"></i> 申請審核
+                </button>
+                <button type="button" role="tab" id="tab-btn-roster" data-tab="roster" aria-controls="tab-roster" aria-selected="false">
+                    <i class="ph ph-table"></i> 停車名冊
+                </button>
             </div>
 
-            <div id="admin-list"></div>
+            <div id="tab-review" role="tabpanel" aria-labelledby="tab-btn-review">
+                <!-- 篩選區：搜尋 + 審核狀態（分段按鈕）+ 日期、排列方式（下拉選單）；改了之後 JS 會重新顯示清單 -->
+                <div class="card filter-bar" id="filter-bar">
+                    <label class="search-box">
+                        <i class="ph ph-magnifying-glass"></i>
+                        <input type="search" id="filter-keyword" placeholder="搜尋申請人、Email、單位、活動或車號" aria-label="搜尋申請">
+                    </label>
+
+                    <div class="status-tabs" role="radiogroup" aria-label="依審核狀態篩選">
+                        <label><input type="radio" name="status" value="all" checked><span>全部<em data-count="all"></em></span></label>
+                        <label><input type="radio" name="status" value="pending"><span>待審核<em data-count="pending"></em></span></label>
+                        <label><input type="radio" name="status" value="approved"><span>已核准<em data-count="approved"></em></span></label>
+                        <label><input type="radio" name="status" value="rejected"><span>已退件<em data-count="rejected"></em></span></label>
+                        <label><input type="radio" name="status" value="cancelled"><span>已取消<em data-count="cancelled"></em></span></label>
+                    </div>
+
+                    <div class="filter-selects">
+                        <label class="select-field">
+                            <i class="ph ph-calendar-blank"></i>
+                            <select name="expiry" aria-label="依活動日期篩選">
+                                <option value="all">全部日期</option>
+                                <option value="active">未過期</option>
+                                <option value="expired">已過期</option>
+                            </select>
+                        </label>
+                        <label class="select-field">
+                            <i class="ph ph-rows"></i>
+                            <select name="group" aria-label="排列方式">
+                                <option value="status">依狀態排列</option>
+                                <option value="applicant">同申請人一組</option>
+                                <option value="plate">同車號一組</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="admin-list"></div>
+            </div>
+
+            <!-- 停車名冊：選日期（單日或範圍）→ 表格一台車一列，方便抄寫、列印、匯出 Excel -->
+            <div id="tab-roster" role="tabpanel" aria-labelledby="tab-btn-roster" hidden>
+                <div class="card roster-bar" id="roster-bar">
+                    <div class="roster-mode" role="radiogroup" aria-label="日期範圍">
+                        <label><input type="radio" name="roster-mode" value="day" checked><span>單日</span></label>
+                        <label><input type="radio" name="roster-mode" value="range"><span>日期範圍</span></label>
+                    </div>
+
+                    <div class="roster-dates">
+                        <button type="button" class="btn-icon" id="roster-prev" aria-label="前一天"><i class="ph ph-caret-left"></i></button>
+                        <input type="date" class="date-input" id="roster-from" aria-label="開始日期">
+                        <span class="range-only">至</span>
+                        <input type="date" class="date-input range-only" id="roster-to" aria-label="結束日期">
+                        <button type="button" class="btn-icon" id="roster-next" aria-label="後一天"><i class="ph ph-caret-right"></i></button>
+                        <button type="button" class="btn-today" id="roster-today">今天</button>
+                    </div>
+
+                    <div class="filter-selects">
+                        <label class="select-field">
+                            <i class="ph ph-map-pin"></i>
+                            <select id="roster-campus" aria-label="校區">
+                                <option value="all">全部校區</option>
+                                <option value="博愛校區">博愛校區</option>
+                                <option value="天母校區">天母校區</option>
+                            </select>
+                        </label>
+                        <label class="select-field">
+                            <i class="ph ph-funnel"></i>
+                            <select id="roster-status" aria-label="審核狀態">
+                                <option value="approved">只看已核准</option>
+                                <option value="approved,pending">已核准＋待審核</option>
+                                <option value="all">全部狀態</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="roster-actions">
+                        <button type="button" class="btn-outline-sm" id="roster-print"><i class="ph ph-printer"></i> 列印</button>
+                        <button type="button" class="btn-dark" id="roster-export"><i class="ph ph-microsoft-excel-logo"></i> 匯出 Excel（CSV）</button>
+                    </div>
+                </div>
+
+                <p class="list-header" id="roster-summary"></p>
+                <div id="roster-result"></div>
+            </div>
         </section>
 
 
@@ -99,23 +157,27 @@
                 <p class="page-subtitle" data-key="idText"></p>
             </div>
 
-            <div class="card detail-card">
-                <p class="detail-label">申請單位 / 申請人</p>
-                <p class="detail-value" data-key="unitApplicant"></p>
-                <p class="detail-label">申請人 Email</p>
-                <p class="detail-value" data-key="email"></p>
-                <p class="detail-label">送出時間</p>
-                <p class="detail-value" data-key="submittedText"></p>
-                <p class="detail-label">備註</p>
-                <p class="detail-value" data-key="remark"></p>
-            </div>
+            <div class="detail-layout">
+                <aside class="detail-side">
+                    <div class="card detail-card">
+                        <p class="detail-label">申請單位 / 申請人</p>
+                        <p class="detail-value" data-key="unitApplicant"></p>
+                        <p class="detail-label">申請人 Email</p>
+                        <p class="detail-value" data-key="email"></p>
+                        <p class="detail-label">送出時間</p>
+                        <p class="detail-value" data-key="submittedText"></p>
+                        <p class="detail-label">備註</p>
+                        <p class="detail-value" data-key="remark"></p>
+                    </div>
 
-            <div id="detail-events"></div>
+                    <div class="card detail-card">
+                        <p class="detail-label">申請人簽名</p>
+                        <img class="signature-img" id="detail-signature" alt="申請人簽名" hidden>
+                        <p class="detail-value" id="no-signature">（未簽名）</p>
+                    </div>
+                </aside>
 
-            <div class="card detail-card">
-                <p class="detail-label">申請人簽名</p>
-                <img class="signature-img" id="detail-signature" alt="申請人簽名" hidden>
-                <p class="detail-value" id="no-signature">（未簽名）</p>
+                <div id="detail-events"></div>
             </div>
         </section>
     </main>
@@ -145,7 +207,16 @@
                 <span class="status-badge" data-key="statusText"></span>
             </div>
             <p class="detail-label">活動日期</p>
-            <p class="detail-value" data-key="dateText"></p>
+            <div class="date-row">
+                <p class="detail-value" data-key="dateText"></p>
+                <button type="button" class="btn-edit-date" data-edit-date><i class="ph ph-note-pencil"></i> 修改日期</button>
+            </div>
+            <!-- 管理員修改活動日期：按「修改日期」才出現；儲存後會寄信通知申請人 -->
+            <form class="date-edit" hidden>
+                <input type="date" class="date-input" required aria-label="新的活動日期">
+                <button type="submit" class="btn-dark">儲存</button>
+                <button type="button" class="btn-outline-sm" data-cancel-date>取消</button>
+            </form>
             <p class="detail-label">停車校區</p>
             <p class="detail-value" data-key="campus"></p>
             <p class="detail-label" data-key="vehicleTitle"></p>

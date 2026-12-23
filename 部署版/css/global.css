@@ -435,3 +435,45 @@ a.mail-toast-more {
     display: inline-block;
     text-decoration: none;
 }
+
+/* ===== 「帶入範例資料」按鈕：申請頁每一步、查詢頁兩種查詢都有 ===== */
+.sample-bar {
+    display: flex;
+    justify-content: flex-end;              /* 靠右放，不搶主要內容 */
+    margin-bottom: 12px;
+}
+
+.btn-sample {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px dashed var(--border);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.btn-sample:hover {
+    border-color: #3b82f6;
+    color: #3b82f6;
+}
+
+/* ===== 已過期的小標籤（查詢頁、管理員頁共用） ===== */
+.expired-tag {
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background-color: var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.result-card.is-expired {                   /* 查詢結果：已過期的活動整張淡一點 */
+    opacity: 0.75;
+}

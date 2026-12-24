@@ -85,3 +85,61 @@
 .btn-cancel[hidden] {                      /* .btn-danger 有設定 display，hidden 會失效，要另外寫 */
     display: none;
 }
+
+
+/* ===== 「帶入範例資料」的選單（過期 / 範例二 / 範例三） ===== */
+.sample-bar {
+    position: relative;                     /* 選單以這裡為定位基準 */
+}
+
+.sample-menu {
+    position: absolute;
+    top: calc(100% + 6px);                  /* 在按鈕正下方 */
+    right: 0;
+    z-index: 20;
+    min-width: 230px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--surface);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.sample-menu[hidden] {
+    display: none;
+}
+
+.sample-menu button {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sample-menu button:hover,
+.sample-menu button:focus-visible {
+    background-color: var(--bg);
+    outline: none;
+}
+
+.sample-menu button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.sample-menu strong {
+    display: block;
+    font-size: 14px;
+}
+
+.sample-menu small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+}

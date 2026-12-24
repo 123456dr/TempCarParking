@@ -1,5 +1,6 @@
-// 網站說明書面報告（Google 簡報）：左下角按鈕和第一次開啟時的提示都連到這裡
-const REPORT_URL = "https://docs.google.com/presentation/d/1l0LYy7G38ybJ-bRbjKfdw0vqaLDysgujjrztZzILFvU/edit?usp=sharing";
+// 網站說明書面報告（PDF，放在 assets/pdf/）：左下角按鈕和第一次開啟時的提示都連到這裡
+// 路徑是從 html/ 資料夾裡的網頁出發：../ 回到上一層，再進 assets/pdf/
+const REPORT_URL = "../assets/pdf/G13_動態網頁設計期末書面報告_臨時停車系統.pdf";
 const REPORT_NOTICE_KEY = "reportNoticeShown";                          // localStorage 記號：看過提示就不再跳出
 
 // 深色/淺色 mode
@@ -191,7 +192,7 @@ function showReportNotice() {
         </div>
         <p class="mail-toast-subject">歡迎使用臨時停車申請系統</p>
         <p class="mail-toast-preview">網站說明書面報告請參閱：</p>
-        <a class="mail-toast-more" href="${REPORT_URL}" target="_blank" rel="noopener">開啟書面報告（Google 簡報）</a>
+        <a class="mail-toast-more" href="${REPORT_URL}" target="_blank" rel="noopener">開啟書面報告（PDF）</a>
     `;
     box.appendChild(toast);
 

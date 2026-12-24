@@ -15,6 +15,14 @@ const STORAGE_KEY = "parkingApplications";
 // 預設資料檔案的位置
 const SEED_URL = "../assets/data/seed.json";
 
+// 預設資料的版本：⚠️ 每次修改 seed.json，就把這裡改成新的日期（或任何不一樣的文字）
+// 已經開過網站的瀏覽器（例如老師的電腦）發現版本不一樣，就會自動換成新的預設資料，
+// 不用請對方清除暫存資料；對方自己送出的申請會保留
+const SEED_VERSION = "2026-12-23";
+
+// 以前版本的預設資料單號（那時候還沒有記錄 seedIds）：更新時要把這些舊的示範資料拿掉
+const LEGACY_SEED_IDS = ["UT-261120-01", "UT-261121-01", "UT-261122-01", "UT-261201-01"];
+
 
 // 從 localStorage 讀出申請清單（陣列）
 // localStorage 只能存「文字」，所以讀出來要用 JSON.parse 把文字轉回陣列
@@ -32,14 +40,28 @@ function readStorage() {
 async function loadAll() {
     let list = readStorage();
 
-    // 還沒載入過預設資料 → 讀取 seed.json，放到清單最前面
-    if (!localStorage.getItem("seedLoaded")) {
+    // 還沒載入過預設資料，或載入的是舊版本 → 讀取 seed.json，放到清單最前面
+    // seedLoaded 記的是載入的版本；以前存的是 "yes"，和 SEED_VERSION 不一樣，所以也會更新
+    if (localStorage.getItem("seedLoaded") !== SEED_VERSION) {
         try {
-            const res = await fetch(SEED_URL);                     // fetch：去拿 seed.json 這個檔案；await：等它拿到
+            // cache: "no-cache"：每次都問伺服器有沒有新版，不直接用瀏覽器存著的舊檔案
+            const res = await fetch(SEED_URL, { cache: "no-cache" });   // fetch：去拿 seed.json 這個檔案；await：等它拿到
             const seed = await res.json();                         // 把檔案內容（JSON 文字）轉成陣列
+
+            // 拿掉舊的預設資料（上次載入的那幾筆 + 這次要放進去的單號），使用者自己送出的留著
+            let oldIds;
+            try {
+                oldIds = JSON.parse(localStorage.getItem("seedIds")) || LEGACY_SEED_IDS;
+            } catch {
+                oldIds = LEGACY_SEED_IDS;
+            }
+            const removeIds = new Set([...oldIds, ...seed.map(app => app.id)]);
+            list = list.filter(app => !removeIds.has(app.id));
+
             list = [...seed, ...list];                             // ... 會把陣列攤開：預設資料在前、使用者送出的在後
             saveAll(list);
-            localStorage.setItem("seedLoaded", "yes");             // 做個記號：已經載入過，下次不要再加一次
+            localStorage.setItem("seedLoaded", SEED_VERSION);      // 記下載入的版本：版本沒變就不會再載入一次
+            localStorage.setItem("seedIds", JSON.stringify(seed.map(app => app.id)));   // 記下哪幾筆是預設資料
         } catch {
             console.warn("讀不到 seed.json：請確認是用 Live Server 開啟網頁，而不是直接雙擊檔案");
         }
@@ -77,11 +99,13 @@ function saveAll(list) {
 }
 
 
-// 測試用：在 F12 的 Console 輸入 resetData()，再按 F5，就會重新從 seed.json 載入預設資料
-// （修改 seed.json 之後要這樣做：因為 seedLoaded 記號還在，網頁不會再讀一次 seed.json）
+// 清除暫存資料：申請頁右上角的按鈕會呼叫；也可以在 F12 的 Console 輸入 resetData()，再按 F5
+// 清掉之後重新從 seed.json 載入預設資料（自己送出的申請也會一起清掉）
+// （只是改了 seed.json 的話不用這樣做，改 SEED_VERSION 就好）
 function resetData() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem("seedLoaded");
+    localStorage.removeItem("seedIds");
     localStorage.removeItem("mailLog");                            // 寄信紀錄也一起清掉
     console.log("已重置，請按 F5 重新整理，會重新從 seed.json 載入預設資料");
 }

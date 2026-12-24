@@ -840,3 +840,57 @@
 .event-card select:invalid {              /* 還沒選（value 是空的）時，文字是灰色的提示字 */
     color: var(--text-muted);
 }
+
+/* ===== 「清除暫存資料」懸浮按鈕：在右上角深色模式按鈕的正下方 ===== */
+/* top、right 由 applyPage.js 算好（要對齊深色模式按鈕，捲動時跟著移到畫面最上面） */
+.reset-fab {
+    position: fixed;
+    top: 88px;                              /* JS 還沒算好之前的預設位置 */
+    right: 32px;
+    z-index: 900;                           /* 和「書面報告」按鈕同一層 */
+    display: flex;
+    flex-direction: row-reverse;            /* 圖示在右、文字在左：文字往左邊展開，按鈕右邊不會動 */
+    align-items: center;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.reset-fab i {
+    font-size: 18px;
+}
+
+.reset-fab span {
+    max-width: 0;                           /* 平常把文字收起來，只露出圖示 */
+    overflow: hidden;
+    white-space: nowrap;
+    transition: max-width 0.25s ease, margin-right 0.25s ease;
+}
+
+.reset-fab:hover,
+.reset-fab:focus-visible {
+    border-color: #ef4444;
+    color: #ef4444;
+}
+
+.reset-fab:hover span,
+.reset-fab:focus-visible span {
+    max-width: 120px;                       /* 展開「清除暫存資料」 */
+    margin-right: 6px;
+}
+
+/* 手機版：懸浮按鈕在右上角，「帶入範例資料」改靠左，兩顆才不會疊在一起 */
+@media (max-width: 768px) {
+    .apply-page .sample-bar {
+        justify-content: flex-start;
+    }
+}

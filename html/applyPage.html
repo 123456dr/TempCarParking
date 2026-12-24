@@ -24,6 +24,9 @@
         </p>
 
         <section class="step active" id="step-1">
+            <div class="sample-bar">
+                <button type="button" class="btn-sample" data-sample="1"><i class="ph ph-magic-wand"></i> 帶入範例資料</button>
+            </div>
             <p class="notice">申請期限為活動 2 日前提出（扣除例假日）</p>
             <form id="form-step1">
                 <div class="card">
@@ -59,6 +62,9 @@
         </section>
 
         <section class="step" id="step-2">
+            <div class="sample-bar">
+                <button type="button" class="btn-sample" data-sample="2"><i class="ph ph-magic-wand"></i> 帶入範例資料</button>
+            </div>
             <h2 class="step-title">活動與車輛</h2>
             <p class="step-hint">同一個活動的車填在同一張卡；日期或校區不同，請「新增另一個活動」。每個活動分開審核。</p>
             <form id="form-step2" novalidate>
@@ -82,7 +88,9 @@
         
         <!-- Step 3：停車規章確認 -->
         <section class="step" id="step-3">
-
+            <div class="sample-bar">
+                <button type="button" class="btn-sample" data-sample="3"><i class="ph ph-magic-wand"></i> 帶入範例資料</button>
+            </div>
             <h2 class="step-title">博愛校區停車場管理及收費要點</h2>
 
             <form id="form-step3">
@@ -122,6 +130,9 @@
 
 
         <section class="step" id="step-4">
+            <div class="sample-bar">
+                <button type="button" class="btn-sample" data-sample="4"><i class="ph ph-magic-wand"></i> 帶入範例資料</button>
+            </div>
             <h2 class="step-title">資料確認</h2>
             <form id="form-step4">
                 <div class="card" id="confirm-info">
@@ -181,6 +192,13 @@
                 <a href="lookupPage.html" class="success-link" id="success-link">前往查詢 <i class="ph ph-arrow-right"></i></a>
             </div>
         </section>
+
+        <!-- 示範用：清除這個瀏覽器裡的暫存資料（申請、寄信紀錄、草稿），回到 seed.json 的預設示範資料 -->
+        <!-- 懸浮在右上角「深色模式」按鈕下面；平常只有圖示，滑鼠移上去才展開文字 -->
+        <button type="button" class="reset-fab" id="reset-data" aria-label="清除暫存資料">
+            <i class="ph ph-arrow-counter-clockwise"></i>
+            <span>清除暫存資料</span>
+        </button>
     </main>
 
     <!-- 離開申請頁時的詢問視窗：<dialog> 是瀏覽器內建的對話框 -->
@@ -319,5 +337,6 @@
     <script src="../js/mail.js"></script>
     <script src="../js/data.js"></script>
     <script src="../js/applyPage.js"></script>
+    <script src="../js/demoAutofill.js"></script>     <!-- 每一步的「帶入範例資料」按鈕 -->
 </body>
 </html>

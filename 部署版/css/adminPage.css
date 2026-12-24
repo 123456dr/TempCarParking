@@ -335,16 +335,6 @@
     border-color: #3b82f6;
 }
 
-/* ===== 已過期的小標籤 ===== */
-.expired-tag {
-    margin-left: 6px;
-    padding: 0 6px;
-    border-radius: 4px;
-    background-color: var(--border);
-    color: var(--text-muted);
-    font-size: 12px;
-}
-
 .review-actions[hidden] {                  /* 有 display: flex 時 hidden 會失效，要另外寫 */
     display: none;
 }
@@ -417,4 +407,456 @@
     color: var(--text-muted);
     font-size: 12px;
     font-weight: 500;
+}
+
+
+/* ================================================================
+   電腦版：管理員頁用整個螢幕寬度（手機版維持原本的單欄排版）
+   ================================================================ */
+.admin-page {
+    max-width: 1280px;                      /* 其他頁面是 480px，管理員頁放寬給電腦用 */
+}
+
+#view-login {                               /* 登入畫面維持窄的表單，置中 */
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+/* ===== 分頁按鈕：申請審核 / 停車名冊 ===== */
+.admin-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.admin-tabs button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: -1px;                    /* 蓋住下面那條線，選中的分頁才會和內容接在一起 */
+    padding: 10px 16px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-tabs button[aria-selected="true"] {
+    border-bottom-color: var(--text);
+    color: var(--text);
+}
+
+/* ===== 停車名冊的工具列 ===== */
+.roster-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    padding: 14px;
+}
+
+.roster-mode {                              /* 單日 / 日期範圍：和審核狀態一樣的分段按鈕 */
+    display: flex;
+    padding: 3px;
+    border-radius: 10px;
+    background-color: var(--bg);
+}
+
+.roster-mode label {
+    position: relative;
+}
+
+.roster-mode input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.roster-mode span {
+    display: block;
+    padding: 7px 14px;
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.roster-mode input:checked + span {
+    background-color: var(--surface);
+    color: var(--text);
+    font-weight: 700;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.roster-mode input:focus-visible + span {
+    outline: 2px solid #3b82f6;
+    outline-offset: -2px;
+}
+
+.roster-dates {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.roster-bar:not(.is-range) .range-only {    /* 單日模式：藏起「至」和結束日期 */
+    display: none;
+}
+
+.roster-bar.is-range #roster-prev,          /* 日期範圍模式：不需要前一天 / 後一天 */
+.roster-bar.is-range #roster-next {
+    display: none;
+}
+
+.date-input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    color-scheme: light;                    /* 日期選單、日曆圖示用淺色 */
+}
+
+[data-theme="dark"] .date-input {
+    color-scheme: dark;                     /* 網站切成深色時，日期選單也跟著變深色 */
+}
+
+.date-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
+
+.btn-icon,
+.btn-today,
+.btn-outline-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.btn-icon {
+    width: 36px;
+    height: 36px;
+}
+
+.btn-today,
+.btn-outline-sm {
+    padding: 8px 12px;
+    white-space: nowrap;
+}
+
+.btn-icon:hover,
+.btn-today:hover,
+.btn-outline-sm:hover {
+    background-color: var(--bg);
+}
+
+.roster-bar .filter-selects {
+    flex: 1 1 320px;
+}
+
+.roster-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;                      /* 推到最右邊 */
+}
+
+.roster-actions .btn-dark {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* ===== 停車名冊表格：一台車一列，橫向排開方便抄寫 ===== */
+.table-wrap {
+    overflow-x: auto;                       /* 太寬時可以左右滑 */
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--surface);
+}
+
+.roster-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.roster-table th,
+.roster-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.roster-table th {
+    position: sticky;
+    top: 0;
+    background-color: var(--bg);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.roster-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--bg) 60%, var(--surface));
+}
+
+.roster-table .col-plate {                  /* 車號最重要：粗體、等寬字，抄寫時不會看錯 */
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.roster-table .col-no {
+    color: var(--text-muted);
+    text-align: right;
+}
+
+.roster-table a {
+    color: inherit;
+}
+
+.roster-day-row td {                        /* 日期範圍時，每一天前面的小標題列 */
+    padding-top: 14px;
+    background-color: color-mix(in srgb, var(--surface) 40%, var(--bg));
+    font-weight: 700;
+}
+
+.roster-day-row .day-count {
+    margin-left: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.roster-empty {
+    padding: 32px 16px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.roster-empty button {
+    margin-top: 12px;
+}
+
+/* ===== 詳細頁：左邊申請人資料、右邊各活動 ===== */
+.detail-side .detail-card:last-child {
+    margin-bottom: 16px;
+}
+
+
+/* ================================================================
+   電腦版（寬度 900px 以上）
+   ================================================================ */
+@media (min-width: 900px) {
+    /* 篩選區排成一列 */
+    .filter-bar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .filter-bar .search-box   { flex: 1 1 280px; }
+    .filter-bar .status-tabs  { flex: 2 1 440px; }
+    .filter-bar .filter-selects { flex: 1 1 300px; }
+
+    /* 申請卡片排成好幾欄 */
+    #admin-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 16px;
+        align-items: start;
+    }
+
+    #admin-list .admin-item {
+        margin-bottom: 0;
+    }
+
+    #admin-list > .list-header,
+    #admin-list > .empty-msg,
+    #admin-list > .admin-group {           /* 分隔線、分組區塊佔滿整排 */
+        grid-column: 1 / -1;
+    }
+
+    #admin-list > .list-header {
+        margin-bottom: 0;
+    }
+
+    .admin-group {                          /* 每一組裡面也排成好幾欄 */
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 10px;
+        margin-bottom: 0;
+    }
+
+    .admin-group .group-title {
+        grid-column: 1 / -1;
+        margin-bottom: 2px;
+    }
+
+    .admin-group .admin-item {
+        margin-bottom: 0;
+    }
+
+    /* 詳細頁：兩欄，左邊固定在畫面上 */
+    .detail-layout {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+
+    .detail-side {
+        position: sticky;
+        top: 16px;
+    }
+
+    #detail-events {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+        gap: 16px;
+        align-items: start;
+    }
+
+    #detail-events .detail-card {
+        margin-bottom: 0;
+    }
+}
+
+/* ================================================================
+   手機版（寬度 700px 以下）：名冊表格改成一台車一張小卡
+   ================================================================ */
+@media (max-width: 700px) {
+    .roster-actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .roster-actions button {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .roster-dates {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    .roster-dates .date-input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .table-wrap {
+        overflow: visible;
+        border: none;
+        background: none;
+    }
+
+    .roster-table,
+    .roster-table tbody,
+    .roster-table tr,
+    .roster-table td {
+        display: block;
+        white-space: normal;
+    }
+
+    .roster-table thead {
+        display: none;                      /* 表頭藏起來，改在每一格前面顯示欄位名稱 */
+    }
+
+    .roster-table tr {
+        margin-bottom: 10px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background-color: var(--surface);
+    }
+
+    .roster-table td {
+        display: flex;
+        gap: 12px;
+        padding: 4px 0;
+        border: none;
+    }
+
+    .roster-table td::before {              /* 欄位名稱（寫在 data-label 裡） */
+        content: attr(data-label);
+        flex: 0 0 72px;
+        color: var(--text-muted);
+        font-size: 13px;
+    }
+
+    .roster-table .col-no {
+        text-align: left;
+    }
+
+    .roster-day-row {
+        border: none !important;
+        background: none !important;
+        padding: 8px 4px 0 !important;
+    }
+
+    .roster-day-row td::before {
+        content: none;
+    }
+
+    .roster-day-row td {
+        background: none;
+    }
+}
+
+/* ================================================================
+   列印名冊：只印表格
+   ================================================================ */
+@media print {
+    #navbar-placeholder,
+    .contact-footer,
+    .report-fab,
+    .page-header,
+    .admin-tabs,
+    .roster-bar,
+    #tab-review,
+    .mail-toast {
+        display: none !important;
+    }
+
+    .admin-page {
+        max-width: none;
+        padding: 0;
+    }
+
+    .roster-table {
+        font-size: 12px;
+    }
+
+    .table-wrap {
+        border: none;
+    }
+
+    .roster-table th {
+        position: static;
+    }
 }

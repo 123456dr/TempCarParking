@@ -677,3 +677,31 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 restoreDraft();
+
+
+// ===== 「清除暫存資料」懸浮按鈕（右上角，深色模式按鈕下面）=====
+// 部署版的申請資料存在伺服器（data/applications.json），這裡只清這個瀏覽器自己存的東西：
+//   申請頁填到一半的草稿、管理員的登入狀態和篩選條件（sessionStorage）
+// 深淺色主題、「書面報告」提示看過了沒，這些是使用者的設定 → 保留
+document.getElementById("reset-data").addEventListener("click", () => {
+    if (!confirm("確定要清除這個瀏覽器的暫存資料嗎？\n填到一半的草稿和管理員登入狀態會清掉；已送出的申請存在伺服器，不受影響。")) return;
+    clearDraft();                                                  // 刪掉草稿，isDirty 也會變回 false，重新整理時不會跳出詢問
+    sessionStorage.clear();
+    location.reload();
+});
+
+// 把按鈕放在深色模式按鈕的正下方：右邊對齊；往下捲、導航欄看不到時，就貼在畫面最上面
+// （導航欄是 main.js 之後才載入的，所以用 setInterval 定時再對一次）
+const resetFab = document.getElementById("reset-data");
+function placeResetFab() {
+    const toggle = document.querySelector(".theme-toggle");
+    const navbar = document.querySelector(".navbar");
+    if (!toggle || !navbar) return;
+    const t = toggle.getBoundingClientRect();
+    resetFab.style.right = `${document.documentElement.clientWidth - t.right}px`;
+    resetFab.style.top = `${Math.max(12, navbar.getBoundingClientRect().bottom + 12)}px`;
+}
+addEventListener("scroll", placeResetFab, { passive: true });
+addEventListener("resize", placeResetFab);
+setInterval(placeResetFab, 500);
+placeResetFab();

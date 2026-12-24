@@ -483,7 +483,7 @@ async function handleApi(req, res, pathname) {
         }));
     }
 
-    // ---- 申請人查詢：申請單號 + Email → 這個 Email 名下「尚未過期」的全部申請 ----
+    // ---- 申請人查詢：申請單號 + Email → 這個 Email 名下的全部活動（已過期的也給，網頁會標註「已過期」） ----
     if (req.method === "POST" && pathname === "/api/lookup/applicant") {
         const key = "lookup:" + ip;
         const wait = lockRemaining(key);
@@ -497,10 +497,9 @@ async function handleApi(req, res, pathname) {
         }
         failures.delete(key);
 
-        const today = todayString();
-        // 同一個 Email 名下、還沒過期的「活動」，一個活動一張（每個活動可以各自撤回）
+        // 同一個 Email 名下的「活動」，一個活動一張（每個活動可以各自撤回；已過期的不能撤回）
         const mine = flattenEvents(list)
-            .filter(({ app, ev }) => app.email.toLowerCase() === email && ev.eventDate >= today)
+            .filter(({ app }) => app.email.toLowerCase() === email)
             .sort((a, b) => a.ev.eventDate.localeCompare(b.ev.eventDate));
         return sendJson(res, 200, {
             verified: true,
